@@ -11,7 +11,7 @@
 
 ## 本地运行
 
-需要 Python 3.10+ 和 [Ollama](https://ollama.com/download)。项目 API 只使用 Python 标准库，不需要安装 Python 依赖。
+需要 Python 3.9+ 和 [Ollama](https://ollama.com/download)。项目 API 只使用 Python 标准库，不需要安装 Python 依赖。
 
 ```bash
 ollama pull qwen3.5:0.8b
@@ -19,7 +19,7 @@ python3 server.py
 ```
 
 运行 `ollama pull` 前先打开 Ollama 应用；若服务没有启动，可在另一个终端运行 `ollama serve`。
-浏览器打开 `http://127.0.0.1:8000`。如需使用其他模型，可设置 `OLLAMA_MODEL`；服务地址和超时可分别通过 `OLLAMA_BASE_URL`、`OLLAMA_TIMEOUT` 配置。
+浏览器打开 `http://127.0.0.1:8000`。如需使用其他模型，可设置 `OLLAMA_MODEL`；服务地址和超时可分别通过 `OLLAMA_BASE_URL`、`OLLAMA_TIMEOUT` 配置。`OLLAMA_BASE_URL` 仅接受本机 HTTP 地址及端口。
 
 ## 处理流程
 
@@ -32,10 +32,11 @@ python3 server.py
 
 ## 数据与处理边界
 
-- 网页记录保存在当前浏览器的 `localStorage`；导出记录为 Markdown。
+- 网页记录只保存在当前页面内存，刷新或关闭页面后不再保留；旧版本的浏览器存储记录会在首次打开时读入当前页面并删除。导出记录为 Markdown，请自行保管导出文件。
 - 本地模型模式下，浏览器把案件字段发给运行在 `127.0.0.1:8000` 的项目服务，服务再调用本机 Ollama `127.0.0.1:11434`。服务不保存案件内容，也不记录请求正文。
+- 本地接口校验 `Host`、`Origin` 和请求类型，只接受同源 JSON 请求；本地服务提供内容安全策略和安全响应头，模型请求禁用代理与重定向。
 - 公网页面不会连接到用户电脑上的 Ollama。规则演示结果会标记为“规则演示”。
-- 仅用于课堂演示；不连接保险公司系统，不验证保单，不判断承保范围、事故责任、欺诈或赔付金额。所有建议须由理赔人员复核。
+- 仅用于课堂演示；没有登录、权限控制或生产级审计，不连接保险公司系统，不验证保单，不判断承保范围、事故责任、欺诈或赔付金额。所有建议须由理赔人员复核。
 - 不要在公网页面输入真实客户信息、保单号、电话或事故材料。
 
 ## 人工检查场景
@@ -47,8 +48,11 @@ python3 server.py
 ## 目录
 
 ```text
-index.html             单页工作台、规则演示与本地模型界面
+index.html             单页工作台与内容安全策略
+app.css                页面样式
+app.js                 规则演示与本地模型界面
 server.py              本机 HTTP 服务、规则筛查、Ollama 调用与输出校验
+tests/test_security.py 本地接口安全边界测试
 docs/architecture.md   系统结构、数据流和边界
 docs/business-scenario.md 业务范围、角色、待验证假设和指标
 LICENSE                MIT License

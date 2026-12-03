@@ -7,19 +7,55 @@ import os
 import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PORT", "8000"))
-OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.5:0.8b")
 OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "90"))
 MAX_BODY_BYTES = 24 * 1024
 MAX_TEXT_LENGTH = 4000
+MAX_MODEL_RESPONSE_BYTES = 128 * 1024
+MODEL_SLOTS = BoundedSemaphore(2)
+CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+    "img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'; "
+    "frame-ancestors 'none'"
+)
+
+
+def local_ollama_url(raw: str) -> str:
+    parsed = urlsplit(raw)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("OLLAMA_BASE_URL 端口无效") from exc
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname not in {"127.0.0.1", "localhost"}
+        or parsed.username is not None
+        or parsed.password is not None
+        or port is None
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError("OLLAMA_BASE_URL 必须是本机 HTTP 地址及端口")
+    return f"http://{parsed.hostname}:{port}"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+
+OLLAMA_BASE_URL = local_ollama_url(os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
+OLLAMA_OPENER = build_opener(ProxyHandler({}), NoRedirect)
 
 ALLOWED_DOCUMENTS = {
     "保单资料", "驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片", "维修报价单", "事故认定材料", "就医材料"
@@ -61,7 +97,10 @@ def normalize_claim(raw: object) -> dict:
         value = raw.get(key, "")
         if not isinstance(value, str):
             raise ValueError(f"{key} 必须为文本")
-        result[key] = value.strip()[:MAX_TEXT_LENGTH]
+        value = value.strip()
+        if len(value) > MAX_TEXT_LENGTH:
+            raise ValueError(f"{key} 超过长度限制")
+        result[key] = value
 
     for key, allowed in (
         ("injury", {"待确认", "无人受伤", "有人受伤"}),
@@ -191,9 +230,12 @@ def call_ollama(claim: dict, rules: dict) -> dict:
         method="POST",
     )
     try:
-        with urlopen(request, timeout=OLLAMA_TIMEOUT) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        with OLLAMA_OPENER.open(request, timeout=OLLAMA_TIMEOUT) as response:
+            data = response.read(MAX_MODEL_RESPONSE_BYTES + 1)
+            if len(data) > MAX_MODEL_RESPONSE_BYTES:
+                raise RuntimeError("本地模型响应过长")
+            payload = json.loads(data.decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise RuntimeError("本地 Ollama 暂不可用") from exc
 
     if not isinstance(payload, dict) or not isinstance(payload.get("message"), dict):
@@ -241,14 +283,17 @@ def call_ollama(claim: dict, rules: dict) -> dict:
 def check_ollama() -> tuple[bool, list[str]]:
     request = Request(f"{OLLAMA_BASE_URL}/api/tags", headers={"Accept": "application/json"})
     try:
-        with urlopen(request, timeout=3) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        with OLLAMA_OPENER.open(request, timeout=3) as response:
+            data = response.read(MAX_MODEL_RESPONSE_BYTES + 1)
+            if len(data) > MAX_MODEL_RESPONSE_BYTES:
+                return False, []
+            payload = json.loads(data.decode("utf-8"))
         if not isinstance(payload, dict) or not isinstance(payload.get("models"), list):
             return False, []
         models = payload["models"]
         names = [item.get("name", item.get("model", "")) for item in models if isinstance(item, dict)]
         return any(name == OLLAMA_MODEL for name in names), names
-    except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError):
+    except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError):
         return False, []
 
 
@@ -262,30 +307,66 @@ class Handler(SimpleHTTPRequestHandler):
         # Claim contents and query strings are deliberately not written to logs.
         return
 
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        super().end_headers()
+
+    def valid_host(self) -> bool:
+        hosts = self.headers.get_all("Host", [])
+        port = self.server.server_port
+        return len(hosts) == 1 and hosts[0].lower() in {
+            f"127.0.0.1:{port}", f"localhost:{port}"
+        }
+
+    def valid_origin(self) -> bool:
+        origins = self.headers.get_all("Origin", [])
+        return (
+            len(origins) == 1
+            and origins[0] == f"http://{self.headers['Host']}"
+            and self.headers.get("Sec-Fetch-Site", "same-origin") in {"same-origin", "none"}
+        )
+
     def send_json(self, status: int, payload: dict) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
 
     def do_GET(self) -> None:
+        if not self.valid_host():
+            self.send_json(403, {"error": "invalid host"})
+            return
         route = urlsplit(self.path).path
         if route == "/api/health":
+            if self.headers.get("X-Calder-Request") != "health" or self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"}:
+                self.send_json(403, {"error": "request origin is not allowed"})
+                return
             available, _models = check_ollama()
             self.send_json(200, {"service": "ready", "available": available, "model": OLLAMA_MODEL, "mode": "ollama" if available else "rules"})
             return
-        if route in {"/", "/index.html"}:
-            self.path = "/index.html"
+        if route in {"/", "/index.html", "/app.css", "/app.js"}:
+            self.path = "/index.html" if route == "/" else route
             super().do_GET()
             return
         self.send_json(404, {"error": "not found"})
 
     def do_HEAD(self) -> None:
-        if urlsplit(self.path).path in {"/", "/index.html"}:
-            self.path = "/index.html"
+        if not self.valid_host():
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        route = urlsplit(self.path).path
+        if route in {"/", "/index.html", "/app.css", "/app.js"}:
+            self.path = "/index.html" if route == "/" else route
             super().do_HEAD()
             return
         self.send_response(404)
@@ -293,8 +374,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> None:
+        if not self.valid_host() or not self.valid_origin() or self.headers.get("X-Calder-Request") != "triage":
+            self.send_json(403, {"error": "request origin is not allowed"})
+            return
         if urlsplit(self.path).path != "/api/triage":
             self.send_json(404, {"error": "not found"})
+            return
+        if self.headers.get_content_type() != "application/json" or self.headers.get_content_charset("utf-8").lower() != "utf-8":
+            self.send_json(415, {"error": "application/json; charset=utf-8 is required"})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -311,12 +398,16 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(400, {"error": str(exc)[:160]})
             return
 
-        rules = rule_screen(claim)
+        if not MODEL_SLOTS.acquire(blocking=False):
+            self.send_json(429, {"error": "model is busy"})
+            return
         try:
-            analysis = call_ollama(claim, rules)
+            analysis = call_ollama(claim, rule_screen(claim))
         except RuntimeError as exc:
             self.send_json(503, {"error": str(exc), "mode": "rules"})
             return
+        finally:
+            MODEL_SLOTS.release()
         self.send_json(200, {"mode": "ollama", "model": OLLAMA_MODEL, "analysis": analysis})
 
 
