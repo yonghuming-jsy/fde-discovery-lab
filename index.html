@@ -4,798 +4,578 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="FDE Discovery Lab：客户发现、方案评估、ROI 测算与项目交接工作区。">
-  <title>FDE Discovery Lab · 项目工作区</title>
+  <meta name="description" content="卡尔德保险首次报案材料分流与服务沟通演示。">
+  <title>卡尔德保险 · 首次报案服务台</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #182535;
-      --muted: #657386;
-      --muted-2: #8894a2;
-      --line: #e1e7ed;
-      --paper: #f4f7fa;
+      --accent: #315a84;
+      --accent-hover: #27496c;
+      --accent-soft: #eef3f8;
+      --ink: #263445;
+      --muted: #647286;
+      --muted-2: #8490a0;
+      --line: #dfe4ea;
+      --paper: #f5f6f8;
       --surface: #fff;
-      --navy: #101c2b;
-      --navy-2: #17283b;
-      --cyan: #72d4ca;
-      --cyan-dark: #146e70;
-      --orange: #efaa55;
-      --orange-dark: #a86315;
-      --green: #227b65;
-      --shadow: 0 14px 40px rgba(20, 40, 60, .08);
+      --surface-subtle: #f3f5f7;
+      --danger: #a53d3d;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.55; }
-    button, input, textarea, select { font: inherit; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.5; }
+    button, input, select, textarea { font: inherit; }
     button { cursor: pointer; }
-    .app-shell { min-height: 100vh; }
-    .topbar {
-      height: 72px; padding: 0 max(26px, calc((100vw - 1440px) / 2));
-      background: var(--navy); color: #f6f8fa; display: flex; align-items: center;
-      justify-content: space-between; gap: 24px; border-bottom: 1px solid rgba(255,255,255,.1);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 230px; }
-    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; background: var(--cyan); color: var(--navy); font-weight: 900; letter-spacing: -.06em; }
-    .brand-name { font-size: .96rem; font-weight: 800; letter-spacing: .01em; }
-    .brand-caption { color: #a9b6c5; font-size: .68rem; letter-spacing: .15em; text-transform: uppercase; }
-    .topbar-right { display: flex; align-items: center; gap: 18px; color: #b8c4d1; font-size: .81rem; }
-    .live-badge { border: 1px solid rgba(114,212,202,.34); color: var(--cyan); border-radius: 999px; padding: 5px 10px; font-size: .73rem; letter-spacing: .04em; }
-    .user-dot { width: 30px; height: 30px; display: grid; place-items: center; background: #30445a; color: #eaf3f5; border-radius: 50%; font-weight: 800; }
-    .page { max-width: 1440px; margin: 0 auto; padding: 38px 28px 60px; }
-    .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin: 0 0 24px; }
-    .eyebrow { color: var(--cyan-dark); font-size: .73rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
-    h1 { margin: 7px 0 8px; font-size: clamp(2rem, 3.6vw, 3.35rem); line-height: 1.06; letter-spacing: -.055em; color: var(--navy); }
-    .intro p { max-width: 760px; margin: 0; color: var(--muted); font-size: 1.02rem; }
-    .intro-actions { display: flex; gap: 9px; flex: none; }
-    .btn { min-height: 42px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 9px 14px; font-weight: 750; font-size: .84rem; transition: .18s ease; }
-    .btn:hover { border-color: #aebcc9; transform: translateY(-1px); }
-    .btn.primary { background: var(--navy); color: white; border-color: var(--navy); }
-    .btn.primary:hover { background: #20364d; }
-    .btn.accent { background: var(--cyan); color: var(--navy); border-color: var(--cyan); }
-    .btn.small { min-height: 34px; padding: 6px 10px; font-size: .76rem; }
-    .case-strip { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 0; background: var(--navy-2); color: white; border-radius: 13px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 20px; }
-    .case-cell { min-height: 89px; padding: 16px 20px; border-right: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; justify-content: center; }
-    .case-cell:last-child { border: 0; }
-    .case-label { color: #9eafc0; text-transform: uppercase; letter-spacing: .12em; font-size: .66rem; font-weight: 800; }
-    .case-value { margin-top: 5px; font-size: 1rem; font-weight: 800; }
-    .case-value.case-name { font-size: 1.2rem; letter-spacing: -.02em; }
-    .case-sub { color: #c0cbd5; font-size: .77rem; margin-top: 1px; }
-    .progress-wrap { margin-top: 9px; width: 100%; display: flex; align-items: center; gap: 9px; }
-    .progress-track { height: 5px; background: rgba(255,255,255,.18); border-radius: 9px; overflow: hidden; flex: 1; }
-    .progress-fill { height: 100%; width: 0; background: var(--cyan); border-radius: inherit; transition: width .25s; }
-    .progress-text { font-size: .72rem; color: #d4dce4; white-space: nowrap; }
-    .stage-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 21px; }
-    .stage-tab { position: relative; display: flex; align-items: center; gap: 11px; min-height: 76px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); text-align: left; transition: .18s; }
-    .stage-tab:hover { border-color: #a8c5c2; box-shadow: 0 5px 15px rgba(20,50,70,.05); }
-    .stage-tab.active { border-color: var(--cyan-dark); box-shadow: inset 0 0 0 1px var(--cyan-dark); color: var(--navy); }
-    .stage-tab.done .stage-number { background: #e1f3ee; color: var(--green); }
-    .stage-number { flex: none; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #edf1f5; color: #617083; font-size: .72rem; font-weight: 850; }
-    .stage-name { display: block; font-size: .85rem; font-weight: 850; color: var(--ink); }
-    .stage-en { display: block; margin-top: 1px; color: var(--muted-2); font-size: .66rem; letter-spacing: .06em; }
-    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 18px; align-items: start; }
-    .main-panel, .side-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 7px 25px rgba(20,40,60,.035); }
-    .main-panel { padding: 25px; }
-    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 19px; }
-    .panel-stage { font-size: .68rem; font-weight: 850; letter-spacing: .13em; color: var(--orange-dark); text-transform: uppercase; }
-    h2 { margin: 5px 0 5px; color: var(--navy); font-size: 1.55rem; line-height: 1.2; letter-spacing: -.035em; }
-    .panel-heading p { max-width: 700px; margin: 0; color: var(--muted); font-size: .9rem; }
-    .stage-chip { flex: none; padding: 6px 10px; border-radius: 6px; background: #f0f7f6; color: var(--cyan-dark); font-size: .72rem; font-weight: 800; }
-    .objective { padding: 14px 16px; margin-bottom: 18px; border-left: 3px solid var(--orange); background: #fff8ee; border-radius: 0 8px 8px 0; color: #70491e; font-size: .87rem; }
-    .objective strong { color: #513719; }
-    .section-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 22px 0 11px; }
-    .section-label h3 { margin: 0; font-size: .96rem; color: var(--navy); }
-    .section-label span { color: var(--muted-2); font-size: .73rem; }
-    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-    .field-card { border: 1px solid var(--line); border-radius: 9px; padding: 12px; background: #fff; }
-    .field-card label { display: flex; justify-content: space-between; gap: 8px; color: var(--ink); font-size: .79rem; font-weight: 820; }
-    .field-card .hint { margin: 6px 0 8px; min-height: 35px; color: var(--muted); font-size: .75rem; line-height: 1.45; }
-    .field-card textarea, .field-card input, .field-card select {
-      width: 100%; min-height: 44px; border: 1px solid #d9e0e7; border-radius: 7px; background: #fbfcfd;
-      color: var(--ink); padding: 9px 10px; outline: none; font-size: .82rem; resize: vertical;
-    }
-    .field-card textarea { min-height: 72px; }
-    .field-card textarea:focus, .field-card input:focus, .field-card select:focus { border-color: var(--cyan-dark); box-shadow: 0 0 0 3px rgba(20,110,112,.1); }
-    .field-card select { min-height: 42px; }
-    .field-card .unit { color: var(--muted-2); font-size: .69rem; font-weight: 650; }
-    .field-status-row { display: flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--muted-2); font-size: .68rem; }
-    .field-status-row select { width: auto; min-height: 29px; padding: 3px 7px; font-size: .7rem; }
-    .prompt-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .prompt-card { min-height: 88px; border: 1px solid #e5eaf0; border-radius: 8px; padding: 11px 12px; color: var(--muted); background: #fafbfd; font-size: .76rem; }
-    .prompt-card b { display: block; margin-bottom: 5px; color: var(--ink); font-size: .76rem; }
-    .formula-card { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin: 14px 0 3px; }
-    .metric { padding: 13px; border-radius: 8px; background: #f1f6f7; }
-    .metric:nth-child(2) { background: #f5f3fb; }
-    .metric:nth-child(3) { background: #fff5e9; }
-    .metric-label { color: var(--muted); font-size: .7rem; font-weight: 750; }
-    .metric-value { display: block; margin-top: 3px; color: var(--navy); font-size: 1.16rem; font-weight: 900; letter-spacing: -.03em; }
-    .metric-note { color: var(--muted-2); font-size: .67rem; }
-    .action-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 22px; padding-top: 17px; }
-    .action-note { color: var(--muted-2); font-size: .73rem; }
-    .action-buttons { display: flex; gap: 8px; }
-    .side-panel { padding: 19px; }
-    .side-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
-    .side-title h3 { margin: 0; font-size: .91rem; color: var(--navy); }
-    .side-icon { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: #e4f4f2; color: var(--cyan-dark); font-weight: 900; }
-    .coach-copy { margin: 0 0 14px; color: var(--muted); font-size: .78rem; }
-    .coach-list { list-style: none; margin: 0; padding: 0; }
-    .coach-list li { position: relative; padding: 9px 0 9px 18px; border-top: 1px solid #edf0f3; color: #46566a; font-size: .76rem; }
-    .coach-list li:before { content: ""; position: absolute; top: 15px; left: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
-    .evidence-box { margin-top: 16px; padding: 12px; border-radius: 9px; background: var(--navy); color: #eef4f8; }
-    .evidence-top { display: flex; align-items: center; justify-content: space-between; font-size: .76rem; font-weight: 800; }
-    .evidence-score { color: var(--cyan); font-size: 1rem; }
-    .evidence-box p { margin: 5px 0 0; color: #b7c3ce; font-size: .7rem; }
-    .mini-track { height: 4px; margin-top: 10px; background: rgba(255,255,255,.17); border-radius: 5px; overflow: hidden; }
-    .mini-track span { display: block; height: 100%; width: 0; background: var(--cyan); transition: width .2s; }
-    .evidence-count { margin-top: 7px; color: #d2dce5; font-size: .68rem; }
-    .local-note { margin-top: 14px; padding: 10px 11px; background: #f4f7fa; border-radius: 8px; color: var(--muted); font-size: .68rem; }
-    .practice-box { margin-top: 20px; padding: 15px; border: 1px solid #dce8e6; border-radius: 10px; background: #f7fbfa; }
-    .practice-box .section-label { margin-top: 0; }
-    .practice-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end; }
-    .practice-box label { display: block; margin-bottom: 6px; color: var(--ink); font-size: .78rem; font-weight: 800; }
-    .practice-box textarea { width: 100%; min-height: 66px; padding: 9px 10px; border: 1px solid #d6e1df; border-radius: 7px; background: white; color: var(--ink); resize: vertical; font: inherit; font-size: .82rem; }
-    .practice-box textarea:focus, .scenario-control input:focus { outline: 2px solid rgba(20,110,112,.18); border-color: var(--cyan-dark); }
-    .practice-hint { margin: 7px 0 0; color: var(--muted-2); font-size: .68rem; }
-    .practice-feedback { margin-top: 12px; padding: 12px; border-radius: 8px; background: white; border: 1px solid var(--line); }
-    .practice-feedback[hidden] { display: none; }
-    .feedback-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--navy); font-size: .8rem; font-weight: 850; }
-    .feedback-score { color: var(--cyan-dark); font-size: .76rem; }
-    .feedback-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 9px; }
-    .feedback-item { padding: 9px; background: #f6f8fa; border-radius: 7px; color: var(--muted); font-size: .7rem; }
-    .feedback-item b { display: block; margin-bottom: 3px; color: var(--ink); font-size: .71rem; }
-    .feedback-next { margin: 9px 0 0; color: var(--ink); font-size: .74rem; }
-    .scenario-box { margin-top: 15px; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfd; }
-    .scenario-control { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .72rem; }
-    .scenario-control input { width: 70px; padding: 5px 7px; border: 1px solid #d9e0e7; border-radius: 6px; color: var(--ink); }
-    .scenario-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 10px; }
-    .scenario-card { padding: 10px; border-radius: 7px; background: #f1f4f7; }
-    .scenario-card.base { background: #e7f4f1; }
-    .scenario-card span { display: block; color: var(--muted); font-size: .68rem; }
-    .scenario-card strong { display: block; margin-top: 2px; color: var(--navy); font-size: .89rem; }
-    .scenario-note { margin: 8px 0 0; color: var(--muted-2); font-size: .67rem; }
-    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 10; padding: 11px 15px; border-radius: 8px; background: var(--navy); color: white; box-shadow: var(--shadow); font-size: .82rem; opacity: 0; transform: translateY(7px); transition: .2s; pointer-events: none; }
+    .topbar { height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(20px, calc((100vw - 1320px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; color: var(--accent); font-weight: 800; }
+    .brand-name { font-size: .95rem; }
+    .topbar-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .78rem; }
+    .meta-tag { border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; background: var(--surface-subtle); }
+    .page { width: min(1320px, 100%); margin: 0 auto; padding: 28px 24px 48px; }
+    .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 20px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 0; font-size: clamp(1.55rem, 2.2vw, 2rem); line-height: 1.25; letter-spacing: -.02em; }
+    h2 { margin-bottom: 0; font-size: 1.05rem; line-height: 1.35; }
+    h3 { margin-bottom: 0; font-size: .9rem; }
+    .heading-actions, .panel-actions, .button-row { display: flex; align-items: center; gap: 8px; }
+    .button { min-height: 36px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink); font-size: .82rem; font-weight: 650; }
+    .button:hover { border-color: #bbc5d0; }
+    .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .button.primary:hover { background: var(--accent-hover); }
+    .button:disabled { cursor: wait; opacity: .6; }
+    .summary { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .summary-item { min-height: 72px; display: flex; flex-direction: column; justify-content: center; padding: 12px 16px; border-right: 1px solid var(--line); }
+    .summary-item:last-child { border-right: 0; }
+    .summary-label { color: var(--muted-2); font-size: .72rem; font-weight: 650; }
+    .summary-value { margin-top: 3px; font-size: .95rem; font-weight: 700; }
+    .workflow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .workflow-step { min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-bottom: 2px solid transparent; color: var(--muted); font-size: .8rem; }
+    .workflow-step.active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .workflow-step.done { color: var(--ink); }
+    .step-number { width: 22px; height: 22px; display: grid; place-items: center; flex: none; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: .68rem; }
+    .workflow-step.active .step-number { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .workbench { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(340px, .88fr); gap: 16px; align-items: start; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .panel-header { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .panel-body { padding: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label, .field-title { display: block; margin-bottom: 5px; color: var(--ink); font-size: .78rem; font-weight: 700; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 9px; outline: none; background: #fff; color: var(--ink); font-size: .84rem; }
+    .field textarea { min-height: 92px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(49,90,132,.12); }
+    .document-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; padding: 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-subtle); }
+    .document-option { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .78rem; }
+    .document-option input, .review-confirm input { accent-color: var(--accent); }
+    .form-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .model-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .74rem; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa4b1; }
+    .model-status.online .status-dot { background: var(--accent); }
+    .status-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-subtle); color: var(--muted); font-size: .71rem; white-space: nowrap; }
+    .status-pill.accent { border-color: #cfdae6; background: var(--accent-soft); color: var(--accent); }
+    .status-pill.urgent { border-color: #e5cccc; background: #faf2f2; color: var(--danger); }
+    .result-empty { min-height: 270px; display: grid; place-items: center; color: var(--muted-2); font-size: .86rem; text-align: center; }
+    .result-content[hidden], .result-empty[hidden] { display: none; }
+    .result-summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-subtle); }
+    .result-summary p { margin: 5px 0 0; color: var(--muted); font-size: .82rem; }
+    .result-block { margin-top: 16px; }
+    .result-block h3 { margin-bottom: 8px; }
+    .plain-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .plain-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: .78rem; }
+    .plain-list li.empty { color: var(--muted-2); background: var(--surface-subtle); }
+    .route-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; }
+    .route-value { font-size: .87rem; font-weight: 700; }
+    .message-card { padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+    .message-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .message-text { margin: 0; color: var(--ink); font-size: .83rem; white-space: pre-wrap; }
+    .review-box { margin-top: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-subtle); }
+    .review-box h3 { margin-bottom: 9px; }
+    .review-list { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+    .review-list li { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: .77rem; }
+    .review-list li::before { content: ""; width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 50%; background: var(--accent); }
+    .review-confirm { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); font-size: .77rem; }
+    .review-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 11px; }
+    .review-state { color: var(--muted); font-size: .73rem; }
+    .trace { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .trace-item { padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: .68rem; }
+    .trace-item.done { background: var(--accent-soft); color: var(--accent); }
+    .footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; color: var(--muted-2); font-size: .71rem; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 10; padding: 10px 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink); font-size: .8rem; opacity: 0; transform: translateY(6px); transition: .16s; pointer-events: none; }
     .toast.show { opacity: 1; transform: none; }
-    .footer { margin: 22px 2px 0; display: flex; justify-content: space-between; gap: 18px; color: var(--muted-2); font-size: .7rem; }
-    @media (max-width: 1020px) {
-      .workspace { grid-template-columns: 1fr; }
-      .side-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; align-items: start; }
-      .side-panel > .side-title, .side-panel > .coach-copy, .side-panel > .coach-list { grid-column: 1; }
-      .side-panel > .evidence-box, .side-panel > .local-note { grid-column: 2; }
-      .side-panel > .evidence-box { grid-row: 1 / span 2; margin-top: 0; }
-      .side-panel > .local-note { margin-top: 0; }
-    }
-    @media (max-width: 760px) {
-      .topbar { height: 62px; padding: 0 16px; }
-      .brand { min-width: 0; }
-      .topbar-right > span:not(.live-badge) { display: none; }
-      .page { padding: 26px 15px 40px; }
-      .intro { display: block; }
-      .intro-actions { margin-top: 17px; }
-      .case-strip { grid-template-columns: repeat(2, 1fr); }
-      .case-cell:nth-child(2) { border-right: 0; }
-      .case-cell:nth-child(-n+2) { border-bottom: 1px solid rgba(255,255,255,.1); }
-      .stage-tabs { grid-template-columns: repeat(5, 150px); overflow-x: auto; padding-bottom: 4px; }
-      .stage-tab { min-height: 70px; padding: 11px; }
-      .main-panel { padding: 18px 15px; }
-      .panel-heading { display: block; }
-      .stage-chip { display: inline-block; margin-top: 10px; }
-      .side-panel { display: block; }
-      .side-panel > * { margin-top: 12px; }
-      .field-grid { grid-template-columns: 1fr; }
-      .prompt-row { grid-template-columns: 1fr; }
-      .formula-card { grid-template-columns: 1fr; }
-      .action-row, .footer { display: block; }
-      .action-buttons { margin-top: 12px; flex-wrap: wrap; }
-      .practice-input-row { grid-template-columns: 1fr; }
-      .feedback-grid, .scenario-grid { grid-template-columns: 1fr; }
-    }
-    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { scroll-behavior: auto !important; transition: none !important; } }
-    /* Restrained enterprise workspace styling */
-    :root {
-      --accent: #315a84; --accent-hover: #284d73; --accent-soft: #eef2f6;
-      --ink: #283444; --muted: #5f6d7d; --muted-2: #778394; --line: #dfe4ea;
-      --paper: #f6f7f9; --surface: #fff; --surface-subtle: #f3f5f7;
-      --navy: var(--ink); --navy-2: var(--surface);
-      --cyan: var(--accent); --cyan-dark: var(--accent); --orange: var(--accent); --orange-dark: var(--accent);
-      --green: var(--accent); --shadow: none;
-    }
-    body { background: var(--paper); color: var(--ink); }
-    .topbar { height: 62px; background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
-    .brand { min-width: 0; }
-    .brand-mark { width: 29px; height: 29px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--navy); font-size: .8rem; }
-    .brand-caption { display: none; }
-    .brand-name { font-size: .93rem; font-weight: 700; }
-    .topbar-right { color: var(--muted); }
-    .live-badge { border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; color: var(--muted); background: var(--surface-subtle); font-size: .75rem; letter-spacing: 0; }
-    .page { max-width: 1320px; padding-top: 28px; }
-    .intro { margin-bottom: 20px; align-items: center; }
-    .eyebrow { color: var(--muted); font-size: .79rem; font-weight: 700; letter-spacing: .02em; text-transform: none; }
-    h1 { max-width: 780px; margin: 0; font-size: clamp(1.6rem, 2.5vw, 2rem); line-height: 1.25; letter-spacing: -.02em; font-weight: 700; }
-    .btn { border-radius: 5px; font-weight: 650; transition: none; }
-    .btn:hover { border-color: var(--line); transform: none; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); }
-    .btn.primary:hover { background: var(--accent-hover); }
-    .btn.accent { background: var(--accent-soft); border-color: var(--line); color: var(--accent); }
-    .case-strip { grid-template-columns: 1.1fr 1fr 1fr; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; box-shadow: none; }
-    .case-cell { min-height: 76px; padding: 12px 16px; border-color: var(--line); }
-    .case-label { color: var(--muted-2); letter-spacing: .01em; text-transform: none; font-size: .75rem; font-weight: 700; }
-    .case-value { font-size: .93rem; font-weight: 700; }
-    .case-value.case-name { font-size: 1.05rem; }
-    .case-sub { color: var(--muted); font-size: .76rem; }
-    .progress-track { height: 4px; background: var(--surface-subtle); border-radius: 0; }
-    .progress-fill { background: var(--accent); border-radius: 0; }
-    .progress-text { color: var(--muted); }
-    .stage-tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 15px; }
-    .stage-tab { flex: 1 0 145px; min-height: 54px; padding: 9px 12px; gap: 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
-    .stage-tab:hover { border-color: transparent; background: var(--surface-subtle); box-shadow: none; }
-    .stage-tab.active { border-color: transparent; border-bottom-color: var(--accent); box-shadow: none; }
-    .stage-number { width: 25px; height: 25px; border-radius: 4px; background: var(--surface-subtle); color: var(--muted); font-size: .7rem; }
-    .stage-tab.done .stage-number { background: var(--accent-soft); color: var(--accent); }
-    .stage-name { font-size: .83rem; font-weight: 700; }
-    .stage-en { display: none; }
-    .workspace { grid-template-columns: minmax(0, 1fr) 276px; gap: 14px; }
-    .main-panel, .side-panel { border-radius: 6px; box-shadow: none; }
-    .main-panel { padding: 21px; }
-    .panel-heading { padding-bottom: 14px; margin-bottom: 15px; }
-    .panel-stage { color: var(--muted); font-size: .75rem; letter-spacing: .02em; text-transform: none; }
-    h2 { font-size: 1.35rem; line-height: 1.3; letter-spacing: -.02em; font-weight: 700; }
-    .objective { border-left-color: var(--accent); border-radius: 0; background: var(--surface-subtle); color: var(--ink); font-size: .85rem; }
-    .objective strong { color: var(--ink); }
-    .section-label { margin: 18px 0 9px; }
-    .section-label h3 { font-size: .9rem; font-weight: 700; }
-    .section-label > span { display: none; }
-    .field-grid { gap: 10px; }
-    .field-card { border-radius: 5px; padding: 12px; }
-    .field-card label { font-size: .82rem; font-weight: 700; }
-    .field-card textarea, .field-card input, .field-card select { border-color: var(--line); border-radius: 4px; background: #fff; font-size: .85rem; }
-    .field-card textarea:focus, .field-card input:focus, .field-card select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(49,90,132,.12); }
-    .field-status-row { font-size: .73rem; }
-    .field-status-row select { border-radius: 4px; font-size: .73rem; }
-    .prompt-row { gap: 8px; }
-    .prompt-card { min-height: 0; border-radius: 4px; padding: 10px; background: var(--surface-subtle); font-size: .8rem; }
-    .prompt-card b { font-size: .78rem; font-weight: 700; }
-    .metric, .metric:nth-child(2), .metric:nth-child(3) { border-radius: 4px; background: var(--surface-subtle); }
-    .metric-value { font-size: 1.08rem; font-weight: 700; }
-    .action-row { margin-top: 18px; padding-top: 14px; justify-content: flex-end; }
-    .side-panel { padding: 16px; }
-    .side-icon { display: none; }
-    .side-title h3 { font-size: .9rem; font-weight: 700; }
-    .coach-copy { display: none; }
-    .coach-list li { font-size: .79rem; }
-    .evidence-box { border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); }
-    .evidence-top { font-size: .78rem; }
-    .evidence-score { color: var(--accent); }
-    .evidence-box p { color: var(--muted); font-size: .75rem; }
-    .mini-track { background: var(--surface-subtle); border-radius: 0; }
-    .mini-track span { background: var(--accent); }
-    .evidence-count { color: var(--muted); font-size: .73rem; }
-    .local-note { border: 1px solid var(--line); border-radius: 4px; background: #fafbfc; font-size: .75rem; }
-    .practice-box { border-color: var(--line); border-radius: 5px; background: #fff; }
-    .practice-box label { font-size: .82rem; font-weight: 700; }
-    .practice-box textarea { border-radius: 4px; border-color: var(--line); font-size: .85rem; }
-    .practice-hint { font-size: .73rem; }
-    .practice-feedback { border-radius: 4px; }
-    .feedback-head { font-size: .82rem; font-weight: 750; }
-    .feedback-score { color: var(--muted); }
-    .feedback-item { border: 1px solid var(--line); border-radius: 4px; background: #fff; font-size: .76rem; }
-    .feedback-item b { font-size: .76rem; font-weight: 700; }
-    .feedback-next { font-size: .78rem; }
-    .scenario-box { border-radius: 5px; background: #fff; }
-    .scenario-card, .scenario-card.base { border-radius: 4px; background: var(--surface-subtle); }
-    .scenario-card.base { border-left: 2px solid var(--accent); }
-    .scenario-card span { font-size: .73rem; }
-    .scenario-card strong { font-size: .87rem; font-weight: 700; }
-    .scenario-note { font-size: .72rem; }
-    .toast { border-radius: 4px; box-shadow: none; }
-    .footer { font-size: .76rem; }
-    @media (max-width: 760px) {
-      .topbar { padding: 0 15px; }
-      .page { padding: 22px 15px 36px; }
-      .stage-tabs { display: flex; }
-      .stage-tab { flex: 0 0 145px; min-height: 50px; }
-      .case-cell:nth-child(-n+2) { border-bottom-color: var(--line); }
-      .main-panel { padding: 16px 13px; }
-      .action-buttons { margin-top: 0; }
+    @media (max-width: 920px) { .workbench { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) {
+      .topbar { height: 56px; padding: 0 14px; }
+      .page { padding: 20px 12px 32px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .heading-actions { width: 100%; }
+      .heading-actions .button { flex: 1; }
+      .summary { grid-template-columns: 1fr 1fr; }
+      .summary-item { min-height: 64px; }
+      .summary-item:nth-child(2) { border-right: 0; }
+      .summary-item:last-child { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+      .workflow { grid-template-columns: repeat(2, 1fr); }
+      .workflow-step { padding: 7px 5px; font-size: .73rem; }
+      .panel-body { padding: 12px; }
+      .panel-header { padding: 10px 12px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .document-list { grid-template-columns: 1fr; }
+      .form-footer, .review-actions { align-items: flex-start; flex-direction: column; }
+      .form-footer .button { width: 100%; }
+      .result-empty { min-height: 180px; }
+      .footer { flex-direction: column; }
     }
   </style>
 </head>
 <body>
-<div class="app-shell">
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">F</div>
-      <div><div class="brand-name">FDE Discovery Lab</div><div class="brand-caption">客户发现与方案评估</div></div>
-    </div>
-    <div class="topbar-right">
-      <span class="live-badge">练习版</span>
-    </div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">卡</span><span class="brand-name">卡尔德保险 · 理赔服务台</span></div>
+    <div class="topbar-meta"><span>季沈怡</span><span class="meta-tag">演示版</span></div>
   </header>
 
   <main class="page">
-    <section class="intro">
-      <div>
-        <h1>客户发现工作区</h1>
-      </div>
-      <div class="intro-actions">
-        <button class="btn" id="exportBtn" type="button">导出本轮记录</button>
-        <button class="btn primary" id="focusBtn" type="button">继续填写</button>
+    <section class="page-heading">
+      <h1>首次报案材料分流与服务沟通</h1>
+      <div class="heading-actions">
+        <button class="button" id="exportButton" type="button">导出案件记录</button>
       </div>
     </section>
 
-    <section class="case-strip" aria-label="当前演练信息">
-      <div class="case-cell">
-        <div class="case-label">当前案例</div>
-        <div class="case-value case-name" id="caseName">Calder</div>
-      </div>
-      <div class="case-cell">
-        <div class="case-label">记录覆盖率</div>
-        <div class="case-value" id="coverageLabel">0 / 5 已记录</div>
-        <div class="progress-wrap"><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0%</div></div>
-      </div>
-      <div class="case-cell">
-        <div class="case-label">阶段进度</div>
-        <div class="case-value">5 个阶段</div>
-        <div class="case-sub" id="completeLabel">0 个阶段已完成</div>
-      </div>
+    <section class="summary" aria-label="案件概况">
+      <div class="summary-item"><span class="summary-label">案件编号</span><span class="summary-value">CALDER-DEMO-1203</span></div>
+      <div class="summary-item"><span class="summary-label">业务类型</span><span class="summary-value">机动车辆保险</span></div>
+      <div class="summary-item"><span class="summary-label">处理状态</span><span class="summary-value" id="caseStatus">待分流</span></div>
     </section>
 
-    <nav class="stage-tabs" id="stageTabs" aria-label="演练阶段"></nav>
+    <nav class="workflow" aria-label="案件处理流程">
+      <div class="workflow-step active" data-flow="intake"><span class="step-number">1</span><span>报案录入</span></div>
+      <div class="workflow-step" data-flow="screen"><span class="step-number">2</span><span>风险筛查</span></div>
+      <div class="workflow-step" data-flow="triage"><span class="step-number">3</span><span>材料分流</span></div>
+      <div class="workflow-step" data-flow="review"><span class="step-number">4</span><span>人工复核</span></div>
+    </nav>
 
-    <section class="workspace" id="workbench">
-      <article class="main-panel">
-        <div class="panel-heading">
-          <div>
-            <div class="panel-stage" id="stageEyebrow"></div>
-            <h2 id="stageTitle"></h2>
+    <section class="workbench">
+      <article class="panel">
+        <div class="panel-header">
+          <h2>报案信息</h2>
+          <div class="panel-actions">
+            <button class="button" id="sampleButton" type="button">载入样例</button>
+            <button class="button" id="clearButton" type="button">清空</button>
           </div>
         </div>
-        <div class="objective" id="objective"></div>
-        <div id="stageContent"></div>
-        <div class="action-row">
-          <div class="action-buttons">
-            <button class="btn small" id="saveBtn" type="button">保存进度</button>
-            <button class="btn accent small" id="completeBtn" type="button">完成本阶段</button>
-            <button class="btn primary small" id="nextBtn" type="button">进入下一阶段</button>
-          </div>
+        <div class="panel-body">
+          <form id="claimForm">
+            <div class="form-grid">
+              <div class="field"><label for="claimant">报案人</label><input id="claimant" name="claimant" autocomplete="off"></div>
+              <div class="field"><label for="policyNumber">保单号</label><input id="policyNumber" name="policyNumber" autocomplete="off"></div>
+              <div class="field"><label for="lossDate">出险日期</label><input id="lossDate" name="lossDate" type="date"></div>
+              <div class="field"><label for="location">事故地点</label><input id="location" name="location" autocomplete="off"></div>
+              <div class="field"><label for="injury">人员伤情</label><select id="injury" name="injury"><option>待确认</option><option>无人受伤</option><option>有人受伤</option></select></div>
+              <div class="field"><label for="police">报警情况</label><select id="police" name="police"><option>待确认</option><option>未报警</option><option>已报警</option></select></div>
+              <div class="field full"><label for="description">事故经过</label><textarea id="description" name="description"></textarea></div>
+              <fieldset class="field full" style="border:0;padding:0;margin:0">
+                <legend class="field-title">已收到材料</legend>
+                <div class="document-list">
+                  <label class="document-option"><input type="checkbox" name="documents" value="保单资料">保单资料</label>
+                  <label class="document-option"><input type="checkbox" name="documents" value="驾驶证信息">驾驶证信息</label>
+                  <label class="document-option"><input type="checkbox" name="documents" value="行驶证信息">行驶证信息</label>
+                  <label class="document-option"><input type="checkbox" name="documents" value="事故现场照片">事故现场照片</label>
+                  <label class="document-option"><input type="checkbox" name="documents" value="车辆受损照片">车辆受损照片</label>
+                  <label class="document-option"><input type="checkbox" name="documents" value="维修报价单">维修报价单</label>
+                  <label class="document-option"><input type="checkbox" name="documents" value="事故认定材料">事故认定材料</label>
+                </div>
+              </fieldset>
+            </div>
+            <div class="form-footer">
+              <div class="model-status" id="modelStatus"><span class="status-dot"></span><span>检查本地模型</span></div>
+              <button class="button primary" id="formAnalyzeButton" type="submit">开始分流</button>
+            </div>
+          </form>
         </div>
       </article>
 
-      <aside class="side-panel">
-        <div class="side-title"><h3>本阶段检查</h3><div class="side-icon" aria-hidden="true">i</div></div>
-        <ul class="coach-list" id="coachList"></ul>
-        <div class="evidence-box">
-          <div class="evidence-top"><span>本阶段记录覆盖率</span><span class="evidence-score" id="scoreValue">0%</span></div>
-          <div class="mini-track"><span id="scoreFill"></span></div>
-          <div class="evidence-count" id="scoreCount">0 项已记录</div>
+      <article class="panel">
+        <div class="panel-header">
+          <h2>分流建议</h2>
+          <span class="status-pill" id="modeBadge">等待分析</span>
         </div>
-      </aside>
+        <div class="panel-body">
+          <div class="result-empty" id="resultEmpty">填写报案信息后开始分流</div>
+          <div class="result-content" id="resultContent" hidden>
+            <div class="result-summary">
+              <div><strong id="analysisSummary">—</strong></div>
+              <span class="status-pill" id="urgencyBadge">常规</span>
+            </div>
+            <div class="result-block">
+              <h3>建议队列</h3>
+              <div class="route-card"><span class="route-value" id="routeValue">—</span><span class="status-pill" id="routeType">待处理</span></div>
+            </div>
+            <div class="result-block">
+              <h3>待补信息</h3>
+              <ul class="plain-list" id="missingList"></ul>
+            </div>
+            <div class="result-block">
+              <h3>风险信号</h3>
+              <ul class="plain-list" id="riskList"></ul>
+            </div>
+            <div class="result-block message-card">
+              <div class="message-header"><h3>客户沟通草稿</h3><button class="button" id="copyButton" type="button">复制</button></div>
+              <p class="message-text" id="customerMessage"></p>
+            </div>
+            <div class="review-box">
+              <h3>人工复核</h3>
+              <ul class="review-list" id="reviewList"></ul>
+              <label class="review-confirm"><input id="reviewConfirm" type="checkbox"><span>我已核对分流建议</span></label>
+              <div class="review-actions">
+                <span class="review-state" id="reviewState">待理赔人员确认</span>
+                <button class="button primary" id="recordReviewButton" type="button" disabled>记录复核</button>
+              </div>
+            </div>
+            <div class="trace" id="traceList"></div>
+          </div>
+        </div>
+      </article>
     </section>
 
+    <footer class="footer">
+      <span>演示数据 · 案件建议由理赔人员复核</span>
+      <span>不判断保障责任、责任比例或赔付金额</span>
+    </footer>
   </main>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
-(function () {
-  "use strict";
-
-  var stages = [
-    {
-      id: "opportunity", en: "OPPORTUNITY", name: "机会判断", subtitle: "先确认机会是否值得推进",
-      title: "确认这是个值得推进的机会",
-      description: "把客户的触发事件、痛点、影响和推进条件写成可验证的证据。没有证据的地方先标为待确认。",
-      objective: "本阶段目标：<strong>判断问题是否真实、价值是否足够、是否存在明确的推进路径。</strong> 不要先承诺模型或产品。",
-      section: "机会判断记录", sectionHint: "从已知事实开始；未知项保持空白",
-      fields: [
-        ["trigger", "触发事件与 Why now", "是什么变化让客户现在开始评估？请记录客户原话或可核验事件。"],
-        ["problem", "当前问题与工作方式", "现在由谁、通过什么流程处理？最明显的摩擦发生在哪一步？"],
-        ["impact", "业务影响与衡量口径", "影响到时间、成本、收入、风险还是客户体验？怎样量化？"],
-        ["owner", "业务负责人与关键角色", "谁拥有问题？谁会使用、评估、批准或否决方案？"],
-        ["timing", "时间线与决策过程", "目标上线时间、决策节点、预算来源和下一次评审是什么？"]
-      ],
-      prompts: [
-        ["触发", "“是什么促使你们现在开始看这个问题？”"],
-        ["影响", "“如果现状再维持两个季度，最直接的代价是什么？”"],
-        ["决策", "“除了你之外，谁需要认可这项改变？”"]
-      ],
-      coach: "优先捕捉客户已确认的事实，再写推断。把“想试试 AI”拆成具体流程、成本和业务结果。",
-      tips: ["追问具体实例，不只记录抽象诉求。", "至少找到一项可量化的影响指标。", "明确下一步会议、参与人和准备材料。"]
-    },
-    {
-      id: "discovery", en: "DISCOVERY", name: "需求发现", subtitle: "画清工作流、数据与约束",
-      title: "把需求落到真实工作流",
-      description: "从输入、判断、动作、异常和结果拆解流程，识别数据来源、系统边界以及人必须参与的环节。",
-      objective: "本阶段目标：<strong>理解当前流程如何运行、哪些步骤适合 AI、哪些例外必须保留人工判断。</strong>",
-      section: "工作流与约束", sectionHint: "用一条真实业务路径说明，不用概念代替细节",
-      fields: [
-        ["workflow", "当前流程步骤", "从请求进入到最终完成，按顺序记录参与者、系统和交接点。"],
-        ["volume", "业务量与波动", "日/月处理量、峰值、季节性，以及不同类别的占比是什么？"],
-        ["exceptions", "例外与失败场景", "哪些情况需要升级、补材料、人工复核或回滚？"],
-        ["data", "数据来源与质量", "数据在哪些系统？权限、格式、完整性、保留期限如何？"],
-        ["constraints", "安全、合规与上线约束", "能否上云？哪些字段需脱敏？审计、延迟、可用性有什么要求？"]
-      ],
-      prompts: [
-        ["走流程", "“能不能带我过一遍最近一次从开始到结束的处理过程？”"],
-        ["找例外", "“哪类请求最容易卡住，通常怎么恢复？”"],
-        ["查数据", "“做出判断时需要读哪些字段，谁有权访问？”"]
-      ],
-      coach: "好的发现会揭示系统与人员之间的真实交接。别把“有数据”误当成“数据可用且可授权”。",
-      tips: ["画出 happy path 和至少一条 exception path。", "标注每个步骤的系统、负责人和数据权限。", "明确人工复核条件与错误处理责任。"]
-    },
-    {
-      id: "solution", en: "SOLUTION", name: "方案设计", subtitle: "把问题映射成可交付方案",
-      title: "设计最小可验证的解决方案",
-      description: "从一个高价值流程切入，说明 AI 负责什么、人负责什么、如何接入数据和系统，以及怎样控制风险。",
-      objective: "本阶段目标：<strong>提出小范围、可测量、能回退的 MVP，并列出上线前必须验证的技术假设。</strong>",
-      section: "方案与验证边界", sectionHint: "将设计选择和待验证假设分开写",
-      fields: [
-        ["usecase", "首个用例与用户动作", "MVP 服务哪个角色？输入是什么？AI 输出后会触发什么动作？"],
-        ["approach", "模型与部署路径", "API、私有化或混合部署？依据数据敏感度、延迟、成本和维护能力说明。"],
-        ["integration", "系统与数据集成", "要读写哪些系统？认证方式、接口所有者、限流和失败重试是什么？"],
-        ["human", "人工复核与回退", "什么情况必须人工确认？出现错误时如何停止自动动作并恢复？"],
-        ["validation", "验证指标与验收", "用哪些离线样例、质量阈值、延迟和业务指标决定是否扩大范围？"]
-      ],
-      prompts: [
-        ["缩范围", "“哪一个流程切片能在四周内验证价值？”"],
-        ["控风险", "“错误结果会造成什么影响，谁来批准关键动作？”"],
-        ["定验收", "“如果试点成功，你希望看到哪三个数字变化？”"]
-      ],
-      coach: "方案要从约束推导出来。先处理数据可达、权限、集成和验收，再挑模型或框架。",
-      tips: ["明确模型输出是否仅建议，还是会执行动作。", "准备可追溯的输入、输出和人工确认记录。", "列出阻塞试点的外部依赖及负责人。"]
-    },
-    {
-      id: "business-case", en: "BUSINESS CASE", name: "价值与报价", subtitle: "把收益、成本和风险放在同一张账上",
-      title: "让客户自己看见项目价值",
-      description: "先用客户认可的基线测算效率和风险收益，再把实施、模型/API、基础设施和运维成本纳入报价。",
-      objective: "本阶段目标：<strong>用可调整的假设算出净收益与回本期，并清楚标注哪些数字尚未验证。</strong>",
-      section: "ROI 测算", sectionHint: "所有输入均为演练假设；请替换成客户确认数据",
-      fields: [
-        ["monthly-volume", "月处理量", "每月进入目标流程的请求或单据数量。", "number"],
-        ["minutes-per-item", "每单节省分钟", "自动化后预计减少的净人工处理时间。", "number"],
-        ["automation-rate", "可自动处理比例", "可由系统完成且无需人工重做的比例。", "number"],
-        ["hourly-cost", "综合人工成本（元/小时）", "包含工资、福利和管理分摊的小时成本。", "number"],
-        ["monthly-run-cost", "月度运行成本（元）", "模型/API、云资源、监控与支持成本。", "number"],
-        ["implementation-cost", "一次性实施费用（元）", "集成、配置、评测、培训与上线费用。", "number"]
-      ],
-      prompts: [
-        ["收益纪律", "只计算客户认可的可兑现收益；避免把理论节省直接等同于裁员或现金收益。"],
-        ["成本完整", "纳入模型调用、重试、人工复核、集成、监控和持续运营。"],
-        ["敏感性", "分别用保守、基准、乐观假设复算，找出最影响结论的变量。"]
-      ],
-      coach: "ROI 是讨论假设的工具，不是保证结果。让客户确认输入，并展示变化最大的敏感项。",
-      tips: ["一次性投入与持续成本分开。", "避免把所有工时节省都计为现金收益。", "记录基线来源、测算区间和复核人。"]
-    },
-    {
-      id: "handoff", en: "HANDOFF", name: "交付交接", subtitle: "把决策转成可执行的下一步",
-      title: "交接一份团队能执行的计划",
-      description: "将范围、责任人、依赖、验收指标和风险写清楚，让售前、工程、业务与安全团队接得住。",
-      objective: "本阶段目标：<strong>明确谁在何时交付什么，如何验收，失败时如何退出或回退。</strong>",
-      section: "试点交接清单", sectionHint: "每项要有负责人或明确的待确认标记",
-      fields: [
-        ["scope", "试点范围与非目标", "目标用户、流程、数据范围、覆盖时间；哪些内容明确不包含？"],
-        ["owners", "客户与交付责任人", "业务负责人、技术负责人、安全/数据负责人及我方 owner。"],
-        ["dependencies", "前置依赖与阻塞项", "访问授权、接口、样本数据、环境、采购或安全评审。"],
-        ["acceptance", "验收标准", "质量、节省时间、错误率、延迟、人工复核率等如何测量？"],
-        ["next-step", "下一步会议与承诺", "下一步日期、参会人、材料、负责人，以及未达成时的处理方式。"]
-      ],
-      prompts: [
-        ["可执行", "把“尽快推进”改成日期、负责人和完成定义。"],
-        ["可回退", "试点要有停止条件、人工接管方式和数据清理路径。"],
-        ["可复盘", "验收指标应能从现有日志或业务记录中取数。"]
-      ],
-      coach: "交接质量决定项目能不能启动。任何没有 owner、期限或验证方式的事项，都还是开放问题。",
-      tips: ["确认每个依赖的 owner 和承诺日期。", "保存范围变更与风险接受记录。", "结束时复述双方对下一步的共同理解。"]
-    }
-  ];
-
-  var params = new URLSearchParams(window.location.search);
-  var caseId = (params.get("case") || "calder").trim().toLowerCase() || "calder";
-  var stageId = params.get("stage") || "opportunity";
-  var activeIndex = Math.max(0, stages.findIndex(function (s) { return s.id === stageId; }));
-  var storageKey = "fde-discovery-lab:" + caseId;
-  var state = { values: {}, complete: {}, practice: {}, evidence: {} };
-  var current = stages[activeIndex];
-
-  function escapeHtml(value) {
-    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
-    });
-  }
-  function loadState() {
-    try {
-      var raw = localStorage.getItem(storageKey);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") state = {
-          values: parsed.values && typeof parsed.values === "object" ? parsed.values : {},
-          complete: parsed.complete && typeof parsed.complete === "object" ? parsed.complete : {},
-          practice: parsed.practice && typeof parsed.practice === "object" ? parsed.practice : {},
-          evidence: parsed.evidence && typeof parsed.evidence === "object" ? parsed.evidence : {}
-        };
-      }
-    } catch (e) {}
-  }
-  function saveState(showToast) {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      if (showToast) toast("本轮进度已保存在此浏览器");
-    } catch (e) {
-      if (showToast) toast("浏览器未允许本地存储，请导出记录");
-    }
-    renderSummary();
-  }
-  function toast(message) {
-    var el = document.getElementById("toast");
-    el.textContent = message;
-    el.classList.add("show");
-    window.clearTimeout(toast.timer);
-    toast.timer = window.setTimeout(function () { el.classList.remove("show"); }, 2300);
-  }
-  function stageFields(stage) {
-    return stage.fields.map(function (item) {
-      var id = item[0], label = item[1], hint = item[2], kind = item[3] || "textarea";
-      var value = state.values[id] || "";
-      var attrs = ' data-field="' + escapeHtml(id) + '" aria-description="' + escapeHtml(hint) + '"';
-      var evidence = state.evidence[id] || "unknown";
-      var evidenceControl = '<div class="field-status-row"><span>证据标记</span><select aria-label="' + escapeHtml(label) + '的证据标记" data-evidence="' + escapeHtml(id) + '">' +
-        '<option value="unknown"' + (evidence === "unknown" ? " selected" : "") + '>待核实</option>' +
-        '<option value="confirmed"' + (evidence === "confirmed" ? " selected" : "") + '>客户已确认</option>' +
-        '<option value="assumption"' + (evidence === "assumption" ? " selected" : "") + '>推断 / 假设</option></select></div>';
-      var input;
-      if (kind === "number") {
-        var suffix = id === "automation-rate" ? '<span class="unit">%</span>' : (id.indexOf("cost") > -1 ? '<span class="unit">元</span>' : "");
-        input = '<input type="number" min="0" step="any" id="' + escapeHtml(id) + '"' + attrs + ' value="' + escapeHtml(value) + '" inputmode="decimal" aria-label="' + escapeHtml(label) + '">';
-        return '<div class="field-card"><label for="' + escapeHtml(id) + '">' + escapeHtml(label) + suffix + '</label>' + input + evidenceControl + '</div>';
-      }
-      input = '<textarea id="' + escapeHtml(id) + '"' + attrs + ' aria-label="' + escapeHtml(label) + '">' + escapeHtml(value) + '</textarea>';
-      return '<div class="field-card"><label for="' + escapeHtml(id) + '">' + escapeHtml(label) + '</label>' + input + evidenceControl + '</div>';
-    }).join("");
-  }
-  function renderTabs() {
-    var html = stages.map(function (stage, index) {
-      var selected = index === activeIndex;
-      var done = !!state.complete[stage.id];
-      return '<button class="stage-tab' + (selected ? ' active' : '') + (done ? ' done' : '') + '" type="button" data-stage="' + stage.id + '" aria-current="' + (selected ? 'step' : 'false') + '">' +
-        '<span class="stage-number">' + (done ? '✓' : String(index + 1).padStart(2, "0")) + '</span>' +
-        '<span><span class="stage-name">' + escapeHtml(stage.name) + '</span><span class="stage-en">' + escapeHtml(stage.en) + '</span></span></button>';
-    }).join("");
-    document.getElementById("stageTabs").innerHTML = html;
-  }
-  function renderStage() {
-    current = stages[activeIndex];
-    document.getElementById("caseName").textContent = caseId.charAt(0).toUpperCase() + caseId.slice(1);
-    document.getElementById("stageEyebrow").textContent = "阶段 " + (activeIndex + 1) + " / " + stages.length;
-    document.getElementById("stageTitle").textContent = current.title;
-    document.getElementById("objective").innerHTML = current.objective;
-    var content = '<div class="section-label"><h3>' + escapeHtml(current.section) + '</h3></div>' +
-      '<div class="field-grid">' + stageFields(current) + '</div>' +
-      '<div class="section-label"><h3>参考问题</h3></div>' +
-      '<div class="prompt-row">' + current.prompts.map(function (p) {
-        return '<div class="prompt-card"><b>' + escapeHtml(p[0]) + '</b>' + escapeHtml(p[1]) + '</div>';
-      }).join("") + '</div>' + renderPractice(current);
-    if (current.id === "business-case") content += renderRoi();
-    document.getElementById("stageContent").innerHTML = content;
-    document.getElementById("coachList").innerHTML = current.tips.map(function (item) {
-      return '<li>' + escapeHtml(item) + '</li>';
-    }).join("");
-    document.getElementById("completeBtn").textContent = state.complete[current.id] ? "阶段已完成 ✓" : "完成本阶段";
-    document.getElementById("nextBtn").textContent = activeIndex === stages.length - 1 ? "回到机会判断" : "进入下一阶段";
-    renderTabs();
-    bindFields();
-    bindPractice();
-    updateScore();
-    renderSummary();
-    if (current.id === "business-case") bindRoi();
-  }
-  function renderRoi() {
-    return '<div class="formula-card" aria-live="polite">' +
-      '<div class="metric"><span class="metric-label">预计月度净收益</span><strong class="metric-value" id="roiMonthly">—</strong></div>' +
-      '<div class="metric"><span class="metric-label">首年 ROI</span><strong class="metric-value" id="roiYear">—</strong></div>' +
-      '<div class="metric"><span class="metric-label">静态回本期</span><strong class="metric-value" id="roiPayback">—</strong></div></div>' +
-      '<div class="scenario-box"><div class="section-label"><h3>ROI 敏感性区间</h3><label class="scenario-control" for="roiSwing">业务量与自动化率扰动 ± <input id="roiSwing" type="number" min="0" max="80" step="5" value="20"> %</label></div>' +
-      '<div class="scenario-grid"><div class="scenario-card"><span>保守情景 · 月净收益</span><strong id="roiLow">—</strong></div><div class="scenario-card base"><span>基准情景 · 月净收益</span><strong id="roiBase">—</strong></div><div class="scenario-card"><span>上行情景 · 月净收益</span><strong id="roiHigh">—</strong></div></div>' +
-      '<p class="scenario-note">敏感性示例 · 非收益预测</p></div>';
-  }
-  function renderPractice(stage) {
-    return '<div class="practice-box"><div class="section-label"><h3>练一句下一步追问</h3><span>表达结构自检</span></div>' +
-      '<label for="practiceQuestion">下一步追问</label>' +
-      '<div class="practice-input-row"><textarea id="practiceQuestion">' + escapeHtml(state.practice[stage.id] || "") + '</textarea><button class="btn small" id="practiceBtn" type="button">查看自检建议</button></div>' +
-      '<div class="practice-feedback" id="practiceFeedback" aria-live="polite" hidden></div></div>';
-  }
-  function bindPractice() {
-    var input = document.getElementById("practiceQuestion");
-    var button = document.getElementById("practiceBtn");
-    if (!input || !button) return;
-    input.addEventListener("input", function () {
-      state.practice[current.id] = input.value;
-      saveState(false);
-    });
-    button.addEventListener("click", reviewPracticeQuestion);
-  }
-  function reviewPracticeQuestion() {
-    var question = document.getElementById("practiceQuestion").value.trim();
-    var panel = document.getElementById("practiceFeedback");
-    if (!question) {
-      panel.hidden = false;
-      panel.innerHTML = '<div class="feedback-head">先写下你准备问客户的问题</div><p class="feedback-next">可以从当前阶段任一提问提示开始，再改成自己的表达。</p>';
-      return;
-    }
-    var pitch = /我们的方案|我们的产品|我们可以帮|建议你们用|用AI就能|交给AI|我给你演示/.test(question);
-    var open = /怎么|如何|哪些|什么|为什么|为何|请描述|请带我|能分享|怎样|谁|多少|什么时候|在哪一步/.test(question);
-    var stagePatterns = {
-      opportunity: /触发|促使|问题|影响|代价|成本|为什么|变化|决策|预算|时间/,
-      discovery: /流程|步骤|频次|数据|系统|例外|权限|谁|怎么|如何/,
-      solution: /集成|验收|风险|复核|部署|方案|边界|回退|权限|指标/,
-      "business-case": /成本|收益|基线|回本|预算|ROI|投资|节省|假设|处理量/,
-      handoff: /负责人|日期|下一步|验收|依赖|会议|交付|谁来|范围/
+  <script>
+  (() => {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_KEY = "calder-insurance-fnol:v1";
+    const CAN_CALL_LOCAL_API = ["localhost", "127.0.0.1"].includes(location.hostname);
+    const API_PREFIX = "";
+    const DEMO_CLAIM = {
+      claimant: "演示客户",
+      policyNumber: "CALDER-DEMO-2026-001",
+      lossDate: "2026-12-03",
+      location: "上海市浦东新区（演示）",
+      injury: "无人受伤",
+      police: "未报警",
+      description: "低速追尾，前车尾部和本车前保险杠有可见损伤。双方已交换联系方式，现场未拍摄全景照片，尚未联系维修点。",
+      documents: ["保单资料", "行驶证信息"]
     };
-    var relevant = stagePatterns[current.id].test(question);
-    var score = (pitch ? 0 : 1) + (open ? 1 : 0) + (relevant ? 1 : 0);
-    var strengths = [];
-    if (!pitch) strengths.push("没有提前介绍方案");
-    if (open) strengths.push("给客户留出展开说明的空间");
-    if (relevant) strengths.push("提问贴合当前阶段目标");
-    var fix = pitch ? "把产品承诺先放下，先问清客户的现状和证据。" :
-      (!open ? "改成开放式问题，避免只得到“是/否”或一个数字。" :
-      (!relevant ? "再聚焦当前阶段要验证的事实。" : "继续追问实例、口径和来源，确认回答可核验。"));
-    var missing = current.fields.find(function (field) {
-      return !String(state.values[field[0]] || "").trim() || state.evidence[field[0]] !== "confirmed";
-    });
-    var nextQuestion = missing ? (String(state.values[missing[0]] || "").trim() ? "先核实「" : "优先补充「") + missing[1] + "」：" + missing[2] : current.prompts[0][1];
-    panel.hidden = false;
-    panel.innerHTML = '<div class="feedback-head"><span>问题表达自检</span><span class="feedback-score">' + score + ' / 3 项检查</span></div>' +
-      '<div class="feedback-grid"><div class="feedback-item"><b>有效点</b>' + (strengths.length ? escapeHtml(strengths.join("；")) : "这句话还没有命中阶段目标。") + '</div>' +
-      '<div class="feedback-item"><b>最该改进</b>' + escapeHtml(fix) + '</div>' +
-      '<div class="feedback-item"><b>尝试这样追问</b>' + escapeHtml(current.prompts[0][1]) + '</div></div>' +
-      '<p class="feedback-next"><strong>本阶段待验证：</strong>' + escapeHtml(nextQuestion) + '</p>';
-  }
-  function bindFields() {
-    Array.prototype.forEach.call(document.querySelectorAll("[data-field]"), function (el) {
-      el.addEventListener("input", function () {
-        state.values[el.getAttribute("data-field")] = el.value;
-        updateScore();
-        saveState(false);
-        if (current.id === "business-case") calculateRoi();
+    const EMPTY_CLAIM = {
+      claimant: "", policyNumber: "", lossDate: "", location: "", injury: "待确认", police: "待确认", description: "", documents: []
+    };
+    const REQUIRED_FIELDS = [
+      ["claimant", "报案人"], ["policyNumber", "保单号"], ["lossDate", "出险日期"], ["location", "事故地点"], ["description", "事故经过"]
+    ];
+    const REQUIRED_DOCS = ["驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片"];
+    const BASE_REVIEW = ["核对保单有效状态及险种", "核对事故信息与支持材料", "由理赔人员判断保障责任及后续处理"];
+
+    function clone(value) { return JSON.parse(JSON.stringify(value)); }
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved && saved.claim) return { claim: { ...clone(DEMO_CLAIM), ...saved.claim }, analysis: saved.analysis || null, mode: saved.mode || "", model: saved.model || "", reviewed: !!saved.reviewed };
+      } catch (_) {}
+      return { claim: clone(DEMO_CLAIM), analysis: null, mode: "", model: "", reviewed: false };
+    }
+    let state = loadState();
+    let toastTimer;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      updateSummary();
+    }
+    function toast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+    }
+    function renderForm() {
+      Object.entries(state.claim).forEach(([key, value]) => {
+        if (key === "documents") return;
+        const input = $(key);
+        if (input) input.value = value || "";
       });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-evidence]"), function (el) {
-      el.addEventListener("change", function () {
-        state.evidence[el.getAttribute("data-evidence")] = el.value;
-        updateScore();
-        saveState(false);
-      });
-    });
-  }
-  function updateScore() {
-    var fields = current.fields.map(function (f) { return f[0]; });
-    var filled = fields.filter(function (key) {
-      return String(state.values[key] || "").trim() !== "";
-    }).length;
-    var confirmed = fields.filter(function (key) {
-      return String(state.values[key] || "").trim() !== "" && state.evidence[key] === "confirmed";
-    }).length;
-    var pct = fields.length ? Math.round(filled * 100 / fields.length) : 0;
-    document.getElementById("scoreValue").textContent = pct + "%";
-    document.getElementById("scoreFill").style.width = pct + "%";
-    document.getElementById("scoreCount").textContent = filled + " / " + fields.length + " 项已记录 · " + confirmed + " 项客户已确认";
-    document.getElementById("coverageLabel").textContent = filled + " / " + fields.length + " 已记录";
-    document.getElementById("progressFill").style.width = pct + "%";
-    document.getElementById("progressText").textContent = pct + "%";
-  }
-  function renderSummary() {
-    var done = stages.filter(function (stage) { return state.complete[stage.id]; }).length;
-    document.getElementById("completeLabel").textContent = done + " 个阶段已完成";
-    renderTabs();
-  }
-  function bindRoi() {
-    var swing = document.getElementById("roiSwing");
-    if (swing) {
-      swing.value = state.values["roi-swing"] == null || state.values["roi-swing"] === "" ? "20" : state.values["roi-swing"];
-      swing.addEventListener("input", function () {
-        state.values["roi-swing"] = swing.value;
-        calculateRoi();
-        saveState(false);
+      document.querySelectorAll('input[name="documents"]').forEach((input) => {
+        input.checked = state.claim.documents.includes(input.value);
       });
     }
-    calculateRoi();
-  }
-  function numberValue(id) {
-    var value = Number(state.values[id]);
-    return Number.isFinite(value) && value >= 0 ? value : 0;
-  }
-  function money(value) {
-    if (!Number.isFinite(value)) return "—";
-    return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(value) + " 元";
-  }
-  function calculateRoi() {
-    var volume = numberValue("monthly-volume");
-    var minutes = numberValue("minutes-per-item");
-    var automation = Math.min(numberValue("automation-rate"), 100) / 100;
-    var hourly = numberValue("hourly-cost");
-    var monthlyRun = numberValue("monthly-run-cost");
-    var setup = numberValue("implementation-cost");
-    var monthlyValue = volume * minutes * automation * hourly / 60;
-    var monthlyNet = monthlyValue - monthlyRun;
-    var firstYearNet = monthlyValue * 12 - monthlyRun * 12 - setup;
-    var firstYearCost = monthlyRun * 12 + setup;
-    var roi = firstYearCost > 0 ? (firstYearNet / firstYearCost) * 100 : null;
-    var payback = monthlyNet > 0 ? setup / monthlyNet : null;
-    var swingRaw = state.values["roi-swing"];
-    var swingPct = swingRaw == null || swingRaw === "" ? 20 : Number(swingRaw);
-    var swing = Math.max(0, Math.min(Number.isFinite(swingPct) ? swingPct : 20, 80)) / 100;
-    var lowValue = volume * (1 - swing) * minutes * automation * (1 - swing) * hourly / 60 - monthlyRun;
-    var highValue = volume * (1 + swing) * minutes * Math.min(automation * (1 + swing), 1) * hourly / 60 - monthlyRun;
-    var monthEl = document.getElementById("roiMonthly");
-    if (!monthEl) return;
-    monthEl.textContent = money(monthlyNet);
-    document.getElementById("roiYear").textContent = roi === null ? "—" : Math.round(roi) + "%";
-    document.getElementById("roiPayback").textContent = payback === null ? "—" : (Math.round(payback * 10) / 10) + " 个月";
-    document.getElementById("roiLow").textContent = money(lowValue);
-    document.getElementById("roiBase").textContent = money(monthlyNet);
-    document.getElementById("roiHigh").textContent = money(highValue);
-  }
-  function setStage(index) {
-    activeIndex = (index + stages.length) % stages.length;
-    stageId = stages[activeIndex].id;
-    var next = new URL(window.location.href);
-    next.searchParams.set("case", caseId);
-    next.searchParams.set("stage", stageId);
-    next.searchParams.delete("attemptId");
-    window.history.replaceState({}, "", next);
-    renderStage();
-    document.getElementById("workbench").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  function exportNotes() {
-    var lines = ["# FDE Discovery Lab · " + caseId.charAt(0).toUpperCase() + caseId.slice(1), "", "导出时间：" + new Date().toLocaleString("zh-CN"), ""];
-    stages.forEach(function (stage, index) {
-      lines.push("## " + String(index + 1).padStart(2, "0") + " " + stage.name + " / " + stage.en);
-      stage.fields.forEach(function (field) {
-        var value = state.values[field[0]];
-        lines.push("- **" + field[1] + "：** " + (value && String(value).trim() ? String(value).trim().replace(/\n/g, " ") : "待补充"));
-        if (value && String(value).trim()) {
-          var evidenceLabel = { confirmed: "客户已确认", assumption: "推断 / 假设", unknown: "待核实" }[state.evidence[field[0]] || "unknown"];
-          lines.push("  - 证据标记：" + evidenceLabel);
-        }
+    function readForm() {
+      const claim = {};
+      ["claimant", "policyNumber", "lossDate", "location", "injury", "police", "description"].forEach((key) => {
+        claim[key] = $(key).value.trim();
       });
-      if (stage.id === "business-case") {
-        lines.push("- **ROI 情景扰动：** ±" + (state.values["roi-swing"] == null || state.values["roi-swing"] === "" ? "20" : state.values["roi-swing"]) + "%");
+      claim.documents = Array.from(document.querySelectorAll('input[name="documents"]:checked')).map((input) => input.value);
+      state.claim = claim;
+      saveState();
+      return claim;
+    }
+    function updateSummary() {
+      if (state.reviewed) $("caseStatus").textContent = "已记录复核";
+      else if (state.analysis) $("caseStatus").textContent = "待人工复核";
+      else $("caseStatus").textContent = "待分流";
+    }
+    function updateWorkflow() {
+      const current = state.reviewed ? 3 : state.analysis ? 2 : 0;
+      document.querySelectorAll("[data-flow]").forEach((node, index) => {
+        node.classList.toggle("done", index < current);
+        node.classList.toggle("active", index === current);
+      });
+    }
+    function fillList(id, items, emptyText) {
+      const list = $(id);
+      list.replaceChildren();
+      if (!items || !items.length) {
+        const item = document.createElement("li");
+        item.className = "empty";
+        item.textContent = emptyText;
+        list.append(item);
+        return;
       }
-      if (state.practice[stage.id]) lines.push("- **练习追问：** " + String(state.practice[stage.id]).trim().replace(/\n/g, " "));
-      lines.push("- **阶段状态：** " + (state.complete[stage.id] ? "已完成" : "进行中"), "");
-    });
-    var blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
-    var link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "fde-discovery-" + caseId + ".md";
-    link.click();
-    URL.revokeObjectURL(link.href);
-    toast("已导出本轮 Markdown 记录");
-  }
+      items.forEach((value) => {
+        const item = document.createElement("li");
+        item.textContent = value;
+        list.append(item);
+      });
+    }
+    function renderAnalysis() {
+      const a = state.analysis;
+      const hasAnalysis = !!a;
+      $("resultEmpty").hidden = hasAnalysis;
+      $("resultContent").hidden = !hasAnalysis;
+      if (!hasAnalysis) {
+        $("modeBadge").textContent = "等待分析";
+        $("modeBadge").className = "status-pill";
+        updateSummary();
+        updateWorkflow();
+        return;
+      }
+      $("modeBadge").textContent = state.mode === "ollama" ? `Ollama · ${state.model || "本地模型"}` : "规则演示";
+      $("modeBadge").className = "status-pill accent";
+      $("analysisSummary").textContent = a.summary || "已完成资料筛查";
+      $("urgencyBadge").textContent = a.urgency || "常规";
+      $("urgencyBadge").className = "status-pill" + (a.urgency === "紧急" ? " urgent" : "");
+      $("routeValue").textContent = a.recommended_queue || "车险初审";
+      $("routeType").textContent = a.urgency === "紧急" ? "优先人工" : a.missing_items?.length ? "待补材料" : "常规初审";
+      fillList("missingList", a.missing_items, "无待补项目");
+      fillList("riskList", a.risk_signals, "未发现需升级的风险信号");
+      fillList("reviewList", a.human_review_items?.length ? a.human_review_items : BASE_REVIEW, "按案件资料复核");
+      $("customerMessage").textContent = a.customer_message || "";
+      $("reviewConfirm").checked = state.reviewed;
+      $("recordReviewButton").disabled = !$("reviewConfirm").checked || state.reviewed;
+      $("recordReviewButton").textContent = state.reviewed ? "已记录" : "记录复核";
+      $("reviewState").textContent = state.reviewed ? "人工复核已记录" : "待理赔人员确认";
+      const trace = ["资料校验", "风险规则", state.mode === "ollama" ? "Ollama 分析" : "规则演示", "人工复核"];
+      $("traceList").replaceChildren();
+      trace.forEach((label, index) => {
+        const tag = document.createElement("span");
+        tag.className = "trace-item" + (index < (state.reviewed ? 4 : 3) ? " done" : "");
+        tag.textContent = label;
+        $("traceList").append(tag);
+      });
+      updateSummary();
+      updateWorkflow();
+    }
+    function assessRules(claim) {
+      const missing = REQUIRED_FIELDS.filter(([key]) => !claim[key]).map(([, label]) => label);
+      REQUIRED_DOCS.forEach((doc) => { if (!claim.documents.includes(doc)) missing.push(doc); });
+      if (claim.police === "已报警" && !claim.documents.includes("事故认定材料")) missing.push("事故认定材料（如已取得）");
+      if (claim.injury === "有人受伤" && !claim.documents.includes("就医材料")) missing.push("就医材料（如已取得）");
+      const safetyText = claim.description.replace(/无人受伤|未受伤|没有(?:人(?:员)?|任何人)?受伤|无(?:人员)?伤亡|未造成(?:人员)?伤亡|未(?:发生)?(?:起火|火灾|爆炸|被困)|无需急救/g, "");
+      const injurySignal = claim.injury === "有人受伤" || /受伤|住院|起火|火灾|爆炸|被困|急救/.test(safetyText);
+      const risks = [];
+      if (injurySignal) risks.push("检测到人身伤害或安全相关描述，转人工优先核查");
+      if (claim.injury === "待确认") risks.push("人员伤情待确认");
+      if (claim.police === "待确认") risks.push("报警情况待确认");
+      const urgency = injurySignal ? "紧急" : missing.length ? "待补件" : "常规";
+      const route = injurySignal ? "紧急人工复核" : missing.length ? "车险材料补充" : "车险初审";
+      const summary = injurySignal
+        ? "案件含需优先核查的安全信号"
+        : missing.length
+          ? `还有 ${missing.length} 项信息或材料待补齐`
+          : "报案信息已具备初审所需字段";
+      let customerMessage;
+      if (injurySignal) {
+        customerMessage = "您好，已收到您的报案信息。我们会优先安排理赔人员与您联系，确认人员安全和后续资料。当前分流结果不代表责任或赔付结论。";
+      } else if (missing.length) {
+        customerMessage = `您好，已收到您的报案。为便于继续核对，请协助补充：${missing.join("、")}。收到后理赔人员会继续处理。当前提示不代表责任或赔付结论。`;
+      } else {
+        customerMessage = "您好，已收到您的报案资料。理赔人员会核对保单及事故材料，并与您联系说明下一步。当前提示不代表责任或赔付结论。";
+      }
+      return {
+        summary,
+        urgency,
+        recommended_queue: route,
+        missing_items: [...new Set(missing)],
+        risk_signals: risks,
+        customer_message: customerMessage,
+        human_review_items: BASE_REVIEW
+      };
+    }
+    function mergeAnalysis(modelResult, ruleResult) {
+      const mergedMissing = [...new Set([...(modelResult.missing_items || []), ...ruleResult.missing_items])];
+      const mergedRisks = [...new Set([...(modelResult.risk_signals || []), ...ruleResult.risk_signals])];
+      const urgent = ruleResult.urgency === "紧急" || modelResult.urgency === "紧急" || modelResult.recommended_queue === "紧急人工复核";
+      const hasRequiredGaps = ruleResult.missing_items.length > 0;
+      return {
+        ...ruleResult,
+        ...modelResult,
+        urgency: urgent ? "紧急" : hasRequiredGaps ? "待补件" : (modelResult.urgency || ruleResult.urgency),
+        recommended_queue: urgent ? "紧急人工复核" : hasRequiredGaps ? "车险材料补充" : (modelResult.recommended_queue || ruleResult.recommended_queue),
+        missing_items: mergedMissing,
+        risk_signals: mergedRisks,
+        human_review_items: BASE_REVIEW
+      };
+    }
+    async function refreshModelStatus() {
+      const status = $("modelStatus");
+      if (!CAN_CALL_LOCAL_API) {
+        status.classList.remove("online");
+        status.lastElementChild.textContent = "规则演示模式";
+        return;
+      }
+      try {
+        const response = await fetch(`${API_PREFIX}/api/health`, { headers: { Accept: "application/json" } });
+        const data = await response.json();
+        if (response.ok && data.available) {
+          status.classList.add("online");
+          status.lastElementChild.textContent = `Ollama · ${data.model}`;
+          return;
+        }
+      } catch (_) {}
+      status.classList.remove("online");
+      status.lastElementChild.textContent = "规则演示模式";
+    }
+    async function runAnalysis(event) {
+      if (event) event.preventDefault();
+      const claim = readForm();
+      const ruleResult = assessRules(claim);
+      const button = $("formAnalyzeButton");
+      button.disabled = true;
+      button.textContent = "处理中…";
+      let result = ruleResult;
+      state.mode = "rules";
+      state.model = "";
+      try {
+        if (!CAN_CALL_LOCAL_API) throw new Error("Public demo runs in local rules mode");
+        const response = await fetch(`${API_PREFIX}/api/triage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ claim })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.analysis) throw new Error(data.error || "本地模型不可用");
+        result = mergeAnalysis(data.analysis, ruleResult);
+        state.mode = data.mode || "ollama";
+        state.model = data.model || "";
+      } catch (_) {
+        result = ruleResult;
+        state.mode = "rules";
+        state.model = "";
+      }
+      state.analysis = result;
+      state.reviewed = false;
+      saveState();
+      renderAnalysis();
+      button.disabled = false;
+      button.textContent = "开始分流";
+      toast(state.mode === "ollama" ? "分流建议已生成" : "已生成规则演示结果");
+    }
+    function loadSample() {
+      state.claim = clone(DEMO_CLAIM);
+      state.analysis = null;
+      state.mode = "";
+      state.model = "";
+      state.reviewed = false;
+      renderForm();
+      saveState();
+      renderAnalysis();
+      toast("已载入演示案件");
+    }
+    function clearClaim() {
+      state.claim = clone(EMPTY_CLAIM);
+      state.analysis = null;
+      state.mode = "";
+      state.model = "";
+      state.reviewed = false;
+      renderForm();
+      saveState();
+      renderAnalysis();
+    }
+    function exportRecord() {
+      const c = state.claim;
+      const lines = [
+        "# 卡尔德保险首次报案分流记录", "",
+        `案件编号：CALDER-DEMO-1203`, `项目成员：季沈怡`, `处理模式：${state.mode === "ollama" ? `Ollama ${state.model}` : "规则演示"}`, "",
+        "## 报案信息", `- 报案人：${c.claimant || "未填写"}`, `- 保单号：${c.policyNumber || "未填写"}`,
+        `- 出险日期：${c.lossDate || "未填写"}`, `- 地点：${c.location || "未填写"}`, `- 人员伤情：${c.injury || "未填写"}`,
+        `- 报警情况：${c.police || "未填写"}`, `- 事故经过：${c.description || "未填写"}`, `- 已收材料：${c.documents.join("、") || "无"}`, ""
+      ];
+      if (state.analysis) {
+        const a = state.analysis;
+        lines.push("## 分流建议", `- 摘要：${a.summary}`, `- 紧急程度：${a.urgency}`, `- 建议队列：${a.recommended_queue}`, "",
+          "### 待补信息", ...(a.missing_items.length ? a.missing_items.map((x) => `- ${x}`) : ["- 无"]), "",
+          "### 风险信号", ...(a.risk_signals.length ? a.risk_signals.map((x) => `- ${x}`) : ["- 无"]), "",
+          "### 客户沟通草稿", a.customer_message, "", "### 人工复核", ...BASE_REVIEW.map((x) => `- ${x}`), `- 复核状态：${state.reviewed ? "已记录" : "待复核"}`, "");
+      }
+      lines.push("---", "演示项目；所有分流建议均需理赔人员复核，不构成保障或赔付结论。");
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "calder-insurance-claim-review.md";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+    async function copyMessage() {
+      const text = $("customerMessage").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.append(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+      toast("已复制沟通草稿");
+    }
+    function recordReview() {
+      if (!state.analysis || !$("reviewConfirm").checked) return;
+      state.reviewed = true;
+      saveState();
+      renderAnalysis();
+      toast("已记录人工复核");
+    }
+    function handleClaimEdit() {
+      readForm();
+      if (state.analysis) {
+        state.analysis = null;
+        state.mode = "";
+        state.model = "";
+        state.reviewed = false;
+        saveState();
+        renderAnalysis();
+      }
+    }
 
-  loadState();
-  renderStage();
-  document.getElementById("stageTabs").addEventListener("click", function (event) {
-    var button = event.target.closest("[data-stage]");
-    if (!button) return;
-    var index = stages.findIndex(function (stage) { return stage.id === button.getAttribute("data-stage"); });
-    if (index >= 0) setStage(index);
-  });
-  document.getElementById("saveBtn").addEventListener("click", function () { saveState(true); });
-  document.getElementById("completeBtn").addEventListener("click", function () {
-    state.complete[current.id] = !state.complete[current.id];
-    saveState(false);
-    renderStage();
-    toast(state.complete[current.id] ? "已标记完成" : "已取消完成标记");
-  });
-  document.getElementById("nextBtn").addEventListener("click", function () { setStage(activeIndex === stages.length - 1 ? 0 : activeIndex + 1); });
-  document.getElementById("exportBtn").addEventListener("click", exportNotes);
-  document.getElementById("focusBtn").addEventListener("click", function () {
-    document.getElementById("workbench").scrollIntoView({ behavior: "smooth", block: "start" });
-    var first = document.querySelector("[data-field]");
-    if (first) first.focus({ preventScroll: true });
-  });
-}());
-</script>
+    $("claimForm").addEventListener("input", handleClaimEdit);
+    $("claimForm").addEventListener("change", handleClaimEdit);
+    $("claimForm").addEventListener("submit", runAnalysis);
+    $("sampleButton").addEventListener("click", loadSample);
+    $("clearButton").addEventListener("click", clearClaim);
+    $("exportButton").addEventListener("click", exportRecord);
+    $("copyButton").addEventListener("click", copyMessage);
+    $("reviewConfirm").addEventListener("change", () => { $("recordReviewButton").disabled = !$("reviewConfirm").checked || state.reviewed; });
+    $("recordReviewButton").addEventListener("click", recordReview);
+    renderForm();
+    renderAnalysis();
+    refreshModelStatus();
+  })();
+  </script>
 </body>
 </html>

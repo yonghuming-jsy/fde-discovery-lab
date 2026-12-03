@@ -1,47 +1,60 @@
-# FDE Discovery Lab
+# 卡尔德保险首次报案材料分流与服务沟通
 
-FDE Discovery Lab is a case-based practice workspace for turning enterprise conversations into evidence-backed AI opportunities, solution plans, ROI estimates, and delivery handoffs.
+**项目成员：季沈怡**
 
-## Training flow
+面向车险首次报案（FNOL）的轻量理赔协作原型。系统整理报案信息、识别缺项与安全信号、建议内部材料队列，并起草客户沟通文本；理赔人员复核后记录交接状态。
 
-1. Opportunity: qualify the trigger, problem, impact, stakeholders, and decision path.
-2. Discovery: map the workflow, volume, exceptions, systems, data, and constraints.
-3. Solution: define the smallest verifiable use case, integration, safeguards, and acceptance criteria.
-4. Business case: estimate value, operating cost, implementation cost, ROI, and payback from editable assumptions.
-5. Handoff: record scope, owners, dependencies, acceptance criteria, and the next committed step.
+## 演示
 
-## Demo
+- 公网页面：[卡尔德保险理赔服务台](https://yonghuming-jsy.github.io/fde-discovery-lab/)
+- 演示数据为虚构样例。GitHub Pages 使用规则演示模式；本地 Ollama 模型需在本机启动项目服务。
 
-The public page is a static browser-side prototype. The active case and stage can be selected with query parameters:
+## 本地运行
 
-?case=calder&stage=opportunity
+需要 Python 3.10+ 和 [Ollama](https://ollama.com/download)。项目 API 只使用 Python 标准库，不需要安装 Python 依赖。
 
-Notes stay in the current browser's local storage unless the learner exports them as Markdown. The public demo does not connect to an account system or live model.
+```bash
+ollama pull qwen3.5:0.8b
+python3 server.py
+```
 
-## Improvements informed by GitHub projects
+运行 `ollama pull` 前先打开 Ollama 应用；若服务没有启动，可在另一个终端运行 `ollama serve`。
+浏览器打开 `http://127.0.0.1:8000`。如需使用其他模型，可设置 `OLLAMA_MODEL`；服务地址和超时可分别通过 `OLLAMA_BASE_URL`、`OLLAMA_TIMEOUT` 配置。
 
-- Added a response drill with a compact coaching review: strengths, the biggest adjustment, and a suggested next question. Its feedback is rule-based and clearly labeled; it does not pretend to be an AI scorecard.
-- Added a structured customer-discovery sequence that keeps the learner on the customer's context, pain, impact, buying reality, and commitment before moving into solution design.
-- Added a per-field evidence label for customer-confirmed facts, assumptions, and items still to verify; the review highlights unconfirmed gaps and preserves those labels in exports.
-- Added conservative, baseline, and upside ROI views so one estimate is not presented as a forecast. The sensitivity range is editable and labeled as an assumption.
-- Kept the public prototype free of browser-side model keys. A future live roleplay integration should use a server-side session and explicit time/spend limits.
+## 处理流程
 
-References reviewed:
+1. **报案录入**：整理报案人、保单号、出险时间地点、人员伤情、事故经过和已收材料。
+2. **规则筛查**：检查必填信息和常见材料缺项；伤情、火灾、爆炸、被困或急救信号优先转人工。
+3. **模型分流**：本地 Ollama 输出结构化摘要、建议队列、补充清单、风险信号和沟通草稿。
+4. **人工复核**：核验保单、事故资料和建议后，理赔人员手动记录复核状态。
 
-- [GoodHand-Off/ai-sales-roleplay](https://github.com/GoodHand-Off/ai-sales-roleplay) uses scenario roleplay, a structured coaching scorecard, and server-side session and spend safeguards.
-- [Pouya-Mansournia/FoundryOS customer-discovery command](https://github.com/Pouya-Mansournia/FoundryOS/blob/main/commands/customer-discovery.md) emphasizes discovery evidence and delaying solution pitches until the interview has established the problem.
-- [EricGrav1/sales-game](https://github.com/EricGrav1/sales-game) demonstrates lightweight response-based practice in a single HTML page.
+业务假设、参与角色和验收指标见 [docs/business-scenario.md](docs/business-scenario.md)；系统结构和接口见 [docs/architecture.md](docs/architecture.md)。
 
-## Publish
+## 数据与处理边界
 
-The repository is published with GitHub Pages at:
+- 网页记录保存在当前浏览器的 `localStorage`；导出记录为 Markdown。
+- 本地模型模式下，浏览器把案件字段发给运行在 `127.0.0.1:8000` 的项目服务，服务再调用本机 Ollama `127.0.0.1:11434`。服务不保存案件内容，也不记录请求正文。
+- 公网页面不会连接到用户电脑上的 Ollama。规则演示结果会标记为“规则演示”。
+- 仅用于课堂演示；不连接保险公司系统，不验证保单，不判断承保范围、事故责任、欺诈或赔付金额。所有建议须由理赔人员复核。
+- 不要在公网页面输入真实客户信息、保单号、电话或事故材料。
 
-https://yonghuming-jsy.github.io/fde-discovery-lab/
+## 人工检查场景
 
-The training workspace can be opened directly with:
+- 使用默认样例：应列出缺失的事故照片和车辆受损照片，建议进入材料补充队列。
+- 将人员伤情设为“有人受伤”：应优先路由到紧急人工复核。
+- 补齐材料并清除风险信息：应进入车险初审队列。
 
-https://yonghuming-jsy.github.io/fde-discovery-lab/?case=calder&stage=opportunity
+## 目录
 
-## Archived prototype
+```text
+index.html             单页工作台、规则演示与本地模型界面
+server.py              本机 HTTP 服务、规则筛查、Ollama 调用与输出校验
+docs/architecture.md   系统结构、数据流和边界
+docs/business-scenario.md 业务范围、角色、待验证假设和指标
+LICENSE                MIT License
+```
 
-An earlier Knowledge Wiki SaaS scaffold is preserved in `archive/knowledge-wiki-saas/` for reference. It is not the FDE Discovery Lab training experience served by the public page.
+## 技术依据
+
+- [Ollama Chat API](https://docs.ollama.com/api/chat)：本地聊天接口与 JSON Schema 结构化输出。
+- [Ollama qwen3.5 模型库](https://ollama.com/library/qwen3.5)：`qwen3.5:0.8b` 模型。
