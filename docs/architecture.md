@@ -4,15 +4,15 @@
 
 ```mermaid
 flowchart LR
-    A[报案表单] --> B[资料校验]
-    B --> C[规则筛查]
-    C --> D[本机 HTTP API]
-    D --> E[Ollama 本地模型]
-    E --> F[JSON Schema 与安全规则校验]
-    C --> F
+    A[报案表单] --> B[本机 API 输入校验]
+    B --> C[FNOL Harness]
+    C --> D[缺项与安全规则工具]
+    D --> E[Ollama 本地模型，最多一次]
+    D --> F[输出护栏]
+    E --> F
     F --> G[分流结果与沟通草稿]
     G --> H[理赔人员复核]
-    H --> I[本地记录与 Markdown 导出]
+    H --> I[页面内存与 Markdown 导出]
 ```
 
 ## 接口
@@ -25,6 +25,8 @@ flowchart LR
 `POST /api/triage` 接收 `{ "claim": { ... } }`。字段包含报案人、保单号、出险日期、地点、人员伤情、报警情况、事故经过和已收材料。请求大小限制为 24 KB；超过 4,000 字符的文本字段会被拒绝；材料名称限定为页面提供的选项。
 
 模型调用使用 Ollama `POST /api/chat`，关闭流式输出，并通过 JSON Schema 约束 `summary`、`urgency`、`recommended_queue`、`missing_items`、`risk_signals`、`customer_message`。服务对 JSON 内容和枚举值再次校验，再合并规则筛查结果。
+
+`harness.py` 负责固定的五步执行：输入校验确认、规则工具、一次模型生成、输出护栏、人工复核等待。模型调用失败或输出无效时使用规则结果；`trace` 只含步骤 ID 与状态（完成、回退、待处理），不含报案字段或模型原文。GitHub Pages 无后端，页面显示对应的规则演示执行记录，不声称运行了本地模型。
 
 模型响应中的 `prompt_eval_count`、`eval_count` 经非负整数检查后，作为 `usage.input_tokens`、`usage.output_tokens` 返回。网页可将实测值带入报价表；静态 GitHub Pages 只提供可编辑的示例 Token 假设。报价公式见 [quote-method.md](quote-method.md)。
 

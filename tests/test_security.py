@@ -76,7 +76,17 @@ class LocalServerSecurityTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(data)["mode"], "ollama")
         self.assertEqual(json.loads(data)["usage"], {"input_tokens": 123, "output_tokens": 45})
+        self.assertEqual([item["step"] for item in json.loads(data)["trace"]], ["input", "screen", "model", "guardrail", "review"])
         model.assert_called_once()
+
+    def test_model_failure_uses_screened_fallback(self):
+        with patch.object(server, "call_ollama", side_effect=RuntimeError("model unavailable")):
+            status, _headers, data = self.claim_request()
+        result = json.loads(data)
+        self.assertEqual(status, 200)
+        self.assertEqual(result["mode"], "rules")
+        self.assertEqual(result["trace"][2], {"step": "model", "status": "fallback"})
+        self.assertEqual(result["analysis"]["recommended_queue"], "车险材料补充")
 
     def test_ollama_usage_is_taken_from_model_response(self):
         claim = server.normalize_claim({"claimant": "演示客户"})

@@ -91,9 +91,13 @@
     .review-confirm { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); font-size: .77rem; }
     .review-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 11px; }
     .review-state { color: var(--muted); font-size: .73rem; }
-    .trace { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .harness-log { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .harness-log h3 { margin-bottom: 9px; }
+    .trace { display: flex; flex-wrap: wrap; gap: 6px; }
     .trace-item { padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: .68rem; }
     .trace-item.done { background: var(--accent-soft); color: var(--accent); }
+    .trace-item.skipped { background: var(--surface-subtle); color: var(--muted-2); }
+    .trace-item.fallback { background: #faf2f2; border-color: #e5cccc; color: var(--danger); }
     .quote-section { margin-top: 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); scroll-margin-top: 20px; }
     .quote-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
     .quote-heading h2 { font-size: 1.2rem; }

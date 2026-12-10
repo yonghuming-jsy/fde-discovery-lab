@@ -23,6 +23,10 @@
     const REQUIRED_DOCS = ["驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片"];
     const ALLOWED_DOCS = new Set(["保单资料", "驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片", "维修报价单", "事故认定材料", "就医材料"]);
     const BASE_REVIEW = ["核对保单有效状态及险种", "核对事故信息与支持材料", "由理赔人员判断保障责任及后续处理"];
+    const HARNESS_STEPS = [
+      ["input", "输入校验"], ["screen", "规则工具"], ["model", "Ollama"],
+      ["guardrail", "结果护栏"], ["review", "人工复核"]
+    ];
 
     function clone(value) { return JSON.parse(JSON.stringify(value)); }
     function loadState() {
@@ -40,9 +44,9 @@
         if (["待确认", "无人受伤", "有人受伤"].includes(saved.claim.injury)) claim.injury = saved.claim.injury;
         if (["待确认", "未报警", "已报警"].includes(saved.claim.police)) claim.police = saved.claim.police;
         if (Array.isArray(saved.claim.documents)) claim.documents = saved.claim.documents.filter((item) => ALLOWED_DOCS.has(item));
-        return { claim, analysis: null, mode: "", model: "", reviewed: false };
+        return { claim, analysis: null, mode: "", model: "", trace: null, reviewed: false };
       }
-      return { claim: clone(DEMO_CLAIM), analysis: null, mode: "", model: "", reviewed: false };
+      return { claim: clone(DEMO_CLAIM), analysis: null, mode: "", model: "", trace: null, reviewed: false };
     }
     let state = loadState();
     let toastTimer;
@@ -141,12 +145,15 @@
       $("recordReviewButton").disabled = !$("reviewConfirm").checked || state.reviewed;
       $("recordReviewButton").textContent = state.reviewed ? "已记录" : "记录复核";
       $("reviewState").textContent = state.reviewed ? "人工复核已记录" : "待理赔人员确认";
-      const trace = ["资料校验", "风险规则", state.mode === "ollama" ? "Ollama 分析" : "规则演示", "人工复核"];
+      const statuses = new Map((Array.isArray(state.trace) ? state.trace : []).filter((item) =>
+        item && typeof item.step === "string" && ["done", "skipped", "fallback", "pending"].includes(item.status)
+      ).map((item) => [item.step, item.status]));
       $("traceList").replaceChildren();
-      trace.forEach((label, index) => {
+      HARNESS_STEPS.forEach(([step, label]) => {
+        const status = step === "review" && state.reviewed ? "done" : statuses.get(step) || "pending";
         const tag = document.createElement("span");
-        tag.className = "trace-item" + (index < (state.reviewed ? 4 : 3) ? " done" : "");
-        tag.textContent = label;
+        tag.className = `trace-item ${status}`;
+        tag.textContent = `${label} · ${{ done: "完成", skipped: "未运行", fallback: "回退规则", pending: "待处理" }[status]}`;
         $("traceList").append(tag);
       });
       updateSummary();
@@ -203,6 +210,13 @@
         human_review_items: BASE_REVIEW
       };
     }
+    function ruleTrace() {
+      return [
+        { step: "input", status: "done" }, { step: "screen", status: "done" },
+        { step: "model", status: "skipped" }, { step: "guardrail", status: "done" },
+        { step: "review", status: "pending" }
+      ];
+    }
     async function refreshModelStatus() {
       const status = $("modelStatus");
       if (!CAN_CALL_LOCAL_API) {
@@ -232,6 +246,7 @@
       let result = ruleResult;
       state.mode = "rules";
       state.model = "";
+      state.trace = ruleTrace();
       lastMeasured = null;
       renderMeasured();
       try {
@@ -246,6 +261,7 @@
         result = mergeAnalysis(data.analysis, ruleResult);
         state.mode = data.mode || "ollama";
         state.model = data.model || "";
+        state.trace = Array.isArray(data.trace) ? data.trace : ruleTrace();
         if (data.usage && Number.isSafeInteger(data.usage.input_tokens) && Number.isSafeInteger(data.usage.output_tokens)) {
           lastMeasured = data.usage;
           renderMeasured();
@@ -254,6 +270,7 @@
         result = ruleResult;
         state.mode = "rules";
         state.model = "";
+        state.trace = ruleTrace();
       }
       state.analysis = result;
       state.reviewed = false;
@@ -268,6 +285,7 @@
       state.analysis = null;
       state.mode = "";
       state.model = "";
+      state.trace = null;
       state.reviewed = false;
       lastMeasured = null;
       renderMeasured();
@@ -281,6 +299,7 @@
       state.analysis = null;
       state.mode = "";
       state.model = "";
+      state.trace = null;
       state.reviewed = false;
       lastMeasured = null;
       renderMeasured();
@@ -303,6 +322,12 @@
           "### 待补信息", ...(a.missing_items.length ? a.missing_items.map((x) => `- ${x}`) : ["- 无"]), "",
           "### 风险信号", ...(a.risk_signals.length ? a.risk_signals.map((x) => `- ${x}`) : ["- 无"]), "",
           "### 客户沟通草稿", a.customer_message, "", "### 人工复核", ...BASE_REVIEW.map((x) => `- ${x}`), `- 复核状态：${state.reviewed ? "已记录" : "待复核"}`, "");
+        const statuses = new Map((Array.isArray(state.trace) ? state.trace : [])
+          .filter((item) => item && typeof item.step === "string")
+          .map((item) => [item.step, item.status]));
+        lines.push("### Harness 执行", ...HARNESS_STEPS.map(([step, label]) =>
+          `- ${label}：${step === "review" && state.reviewed ? "完成" : { done: "完成", skipped: "未运行", fallback: "回退规则", pending: "待处理" }[statuses.get(step)] || "待处理"}`
+        ), "");
       }
       lines.push("---", "演示项目；所有分流建议均需理赔人员复核，不构成保障或赔付结论。");
       const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
@@ -339,6 +364,7 @@
         state.analysis = null;
         state.mode = "";
         state.model = "";
+        state.trace = null;
         state.reviewed = false;
         lastMeasured = null;
         renderMeasured();

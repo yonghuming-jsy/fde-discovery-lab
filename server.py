@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from harness import FnolHarness
+
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
@@ -249,6 +251,18 @@ def call_ollama(claim: dict, rules: dict) -> tuple[dict, Optional[dict]]:
     if not isinstance(result, dict):
         raise RuntimeError("本地模型结果格式无效")
 
+    input_tokens = payload.get("prompt_eval_count")
+    output_tokens = payload.get("eval_count")
+    usage = None
+    if all(type(value) is int and 0 <= value <= 10000000 for value in (input_tokens, output_tokens)):
+        usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+    return result, usage
+
+
+def guardrail_analysis(result: dict, claim: dict, rules: dict) -> dict:
+    """Allowlist model fields and keep deterministic safety decisions authoritative."""
+    if not isinstance(result, dict):
+        raise ValueError("model result must be an object")
     urgency_values = {"紧急", "待补件", "常规"}
     queue_values = {"紧急人工复核", "车险材料补充", "车险初审"}
     raw_urgency = result.get("urgency")
@@ -270,7 +284,7 @@ def call_ollama(claim: dict, rules: dict) -> tuple[dict, Optional[dict]]:
         summary = rules["summary"]
         customer_message = _customer_message(claim, missing, urgency)
 
-    analysis = {
+    return {
         "summary": summary,
         "urgency": urgency,
         "recommended_queue": queue,
@@ -279,12 +293,6 @@ def call_ollama(claim: dict, rules: dict) -> tuple[dict, Optional[dict]]:
         "customer_message": customer_message,
         "human_review_items": HUMAN_REVIEW_ITEMS,
     }
-    input_tokens = payload.get("prompt_eval_count")
-    output_tokens = payload.get("eval_count")
-    usage = None
-    if all(type(value) is int and 0 <= value <= 10000000 for value in (input_tokens, output_tokens)):
-        usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
-    return analysis, usage
 
 
 def check_ollama() -> tuple[bool, list[str]]:
@@ -409,13 +417,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(429, {"error": "model is busy"})
             return
         try:
-            analysis, usage = call_ollama(claim, rule_screen(claim))
-        except RuntimeError as exc:
-            self.send_json(503, {"error": str(exc), "mode": "rules"})
-            return
+            run = FnolHarness(rule_screen, call_ollama, guardrail_analysis).run(claim)
         finally:
             MODEL_SLOTS.release()
-        self.send_json(200, {"mode": "ollama", "model": OLLAMA_MODEL, "analysis": analysis, "usage": usage})
+        self.send_json(200, {"model": OLLAMA_MODEL if run["mode"] == "ollama" else "", **run})
 
 
 if __name__ == "__main__":
