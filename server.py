@@ -8,6 +8,7 @@ import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
+from typing import Optional
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -195,7 +196,7 @@ def _contains_claim_decision(text: str) -> bool:
     return bool(re.search(r"(?:已|将|已经)(?:赔付|理赔|通过|批准|拒赔|拒绝)|(?:赔付|赔偿)(?:金额|\d)|(?:属于|不属于).{0,8}(?:保障|承保)", text))
 
 
-def call_ollama(claim: dict, rules: dict) -> dict:
+def call_ollama(claim: dict, rules: dict) -> tuple[dict, Optional[dict]]:
     system = (
         "你是卡尔德保险首次报案（FNOL）材料整理助手。仅负责提炼客户已提供的信息、识别缺项和安全信号、建议内部材料队列、起草中性沟通文本。"
         "不得判断保单是否有效、保障责任、事故责任比例、欺诈、赔付金额或是否通过/拒赔；不得补造事实。"
@@ -269,7 +270,7 @@ def call_ollama(claim: dict, rules: dict) -> dict:
         summary = rules["summary"]
         customer_message = _customer_message(claim, missing, urgency)
 
-    return {
+    analysis = {
         "summary": summary,
         "urgency": urgency,
         "recommended_queue": queue,
@@ -278,6 +279,12 @@ def call_ollama(claim: dict, rules: dict) -> dict:
         "customer_message": customer_message,
         "human_review_items": HUMAN_REVIEW_ITEMS,
     }
+    input_tokens = payload.get("prompt_eval_count")
+    output_tokens = payload.get("eval_count")
+    usage = None
+    if all(type(value) is int and 0 <= value <= 10000000 for value in (input_tokens, output_tokens)):
+        usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+    return analysis, usage
 
 
 def check_ollama() -> tuple[bool, list[str]]:
@@ -352,7 +359,7 @@ class Handler(SimpleHTTPRequestHandler):
             available, _models = check_ollama()
             self.send_json(200, {"service": "ready", "available": available, "model": OLLAMA_MODEL, "mode": "ollama" if available else "rules"})
             return
-        if route in {"/", "/index.html", "/app.css", "/app.js"}:
+        if route in {"/", "/index.html", "/app.css", "/app.js", "/pricing.js"}:
             self.path = "/index.html" if route == "/" else route
             super().do_GET()
             return
@@ -365,7 +372,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         route = urlsplit(self.path).path
-        if route in {"/", "/index.html", "/app.css", "/app.js"}:
+        if route in {"/", "/index.html", "/app.css", "/app.js", "/pricing.js"}:
             self.path = "/index.html" if route == "/" else route
             super().do_HEAD()
             return
@@ -402,13 +409,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(429, {"error": "model is busy"})
             return
         try:
-            analysis = call_ollama(claim, rule_screen(claim))
+            analysis, usage = call_ollama(claim, rule_screen(claim))
         except RuntimeError as exc:
             self.send_json(503, {"error": str(exc), "mode": "rules"})
             return
         finally:
             MODEL_SLOTS.release()
-        self.send_json(200, {"mode": "ollama", "model": OLLAMA_MODEL, "analysis": analysis})
+        self.send_json(200, {"mode": "ollama", "model": OLLAMA_MODEL, "analysis": analysis, "usage": usage})
 
 
 if __name__ == "__main__":

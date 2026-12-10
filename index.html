@@ -20,6 +20,7 @@
     <section class="page-heading">
       <h1>首次报案材料分流与服务沟通</h1>
       <div class="heading-actions">
+        <a class="button button-link" href="#quote">项目报价</a>
         <button class="button" id="exportButton" type="button">导出案件记录</button>
       </div>
     </section>
@@ -120,6 +121,77 @@
       </article>
     </section>
 
+    <section class="quote-section" id="quote" aria-labelledby="quoteTitle">
+      <div class="quote-heading">
+        <div><span class="section-kicker">COMMERCIAL ESTIMATE</span><h2 id="quoteTitle">项目报价与 ROI</h2></div>
+        <span class="status-pill">教学测算 · 人民币</span>
+      </div>
+      <div class="quote-grid">
+        <div class="quote-inputs">
+          <div class="quote-group">
+            <h3>01 · 业务与 Token</h3>
+            <div class="quote-fields">
+              <div class="field"><label for="qMode">模型方案</label><select id="qMode"><option value="local">本地 Ollama</option><option value="api">外部 API（仅报价测算）</option></select></div>
+              <div class="field"><label for="qCases">月报案量 · 单</label><input id="qCases" type="number" min="0" max="10000000" step="100" value="3000"></div>
+              <div class="field"><label for="qSteps">模型调用 · 次/单</label><input id="qSteps" type="number" min="1" max="100" step="1" value="1"></div>
+              <div class="field"><label for="qRetry">重试率 · %</label><input id="qRetry" type="number" min="0" max="100" step="1" value="8"></div>
+              <div class="field"><label for="qInput">输入 Token · 每次</label><input id="qInput" type="number" min="0" max="10000000" step="50" value="1200"></div>
+              <div class="field"><label for="qOutput">输出 Token · 每次</label><input id="qOutput" type="number" min="0" max="10000000" step="50" value="250"></div>
+            </div>
+            <div class="measured-row" id="measuredRow" hidden><span id="measuredText">—</span><button class="button" id="applyMeasured" type="button">带入实测</button></div>
+            <div class="quote-fields api-rates" id="apiRates" hidden>
+              <div class="field"><label for="qInputRate">输入单价 · 元/百万 Token</label><input id="qInputRate" type="number" min="0" max="1000000" step="0.01" value="1.08"></div>
+              <div class="field"><label for="qOutputRate">输出单价 · 元/百万 Token</label><input id="qOutputRate" type="number" min="0" max="1000000" step="0.01" value="4.32"></div>
+            </div>
+          </div>
+          <div class="quote-group">
+            <h3>02 · 成本与报价</h3>
+            <div class="quote-fields">
+              <div class="field"><label for="qDays">实施工作量 · 人天</label><input id="qDays" type="number" min="0" max="100000" step="1" value="20"></div>
+              <div class="field"><label for="qDayCost">实施成本 · 元/人天</label><input id="qDayCost" type="number" min="0" max="1000000" step="100" value="1800"></div>
+              <div class="field"><label for="qInfra">算力/部署 · 元/月</label><input id="qInfra" type="number" min="0" max="100000000" step="100" value="800"></div>
+              <div class="field"><label for="qSupport">运维支持 · 元/月</label><input id="qSupport" type="number" min="0" max="100000000" step="100" value="2000"></div>
+              <div class="field"><label for="qUnitCost">其他处理成本 · 元/单</label><input id="qUnitCost" type="number" min="0" max="100000" step="0.01" value="0.30"></div>
+              <div class="field"><label for="qBuffer">用量预留 · %</label><input id="qBuffer" type="number" min="0" max="100" step="1" value="15"></div>
+              <div class="field"><label for="qMarkup">报价加成 · %</label><input id="qMarkup" type="number" min="0" max="500" step="1" value="30"></div>
+            </div>
+          </div>
+          <div class="quote-group">
+            <h3>03 · 客户收益</h3>
+            <div class="quote-fields">
+              <div class="field"><label for="qMinutes">单案节省 · 分钟</label><input id="qMinutes" type="number" min="0" max="1440" step="1" value="8"></div>
+              <div class="field"><label for="qHourly">综合人力成本 · 元/小时</label><input id="qHourly" type="number" min="0" max="100000" step="1" value="70"></div>
+              <div class="field"><label for="qConversion">收益转化系数 · %</label><input id="qConversion" type="number" min="0" max="100" step="1" value="40"></div>
+            </div>
+          </div>
+        </div>
+        <div class="quote-output" aria-live="polite">
+          <div class="quote-total"><span>首年项目报价</span><strong id="qFirstYear">—</strong><small>一次性实施费 + 年服务费</small></div>
+          <div class="quote-breakdown">
+            <div><span>一次性实施费</span><strong id="qImplementation">—</strong></div>
+            <div><span>年服务费</span><strong id="qAnnual">—</strong></div>
+            <div><span>续年报价</span><strong id="qRenewal">—</strong></div>
+            <div><span>超量单价</span><strong id="qOverage">—</strong></div>
+          </div>
+          <div class="quote-metrics">
+            <div><span>月输入 Token</span><strong id="qInputVolume">—</strong></div>
+            <div><span>月输出 Token</span><strong id="qOutputVolume">—</strong></div>
+            <div><span>月模型费用</span><strong id="qModelMonthly">—</strong></div>
+            <div><span>月算力成本</span><strong id="qInfraMonthly">—</strong></div>
+          </div>
+          <div class="quote-roi">
+            <div><span>年有效收益</span><strong id="qBenefit">—</strong></div>
+            <div><span>首年 ROI</span><strong id="qRoi">—</strong></div>
+            <div><span>回本周期</span><strong id="qPayback">—</strong></div>
+          </div>
+          <p class="quote-note" id="qModeNote"></p>
+        </div>
+      </div>
+      <div class="scenario-head"><h3>业务量情景</h3><span>按月报案量 × 0.7 / 1 / 1.6</span></div>
+      <div class="scenario-scroll"><table class="scenario-table"><thead><tr><th>情景</th><th>月报案量</th><th>月 Token</th><th>月模型费</th><th>首年报价</th><th>首年 ROI</th></tr></thead><tbody id="scenarioRows"></tbody></table></div>
+      <div class="quote-footer"><span>示例参数可改；实际报价需以客户业务量、实测 Token 与签约价格复核。</span><button class="button" id="exportQuote" type="button">导出报价 CSV</button></div>
+    </section>
+
     <footer class="footer">
       <span>演示数据 · 案件建议由理赔人员复核</span>
       <span>不判断保障责任、责任比例或赔付金额</span>
@@ -127,6 +199,7 @@
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="./pricing.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

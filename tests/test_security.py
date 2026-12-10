@@ -1,6 +1,7 @@
 """Security boundaries of the local FNOL server."""
 
 import http.client
+import io
 import json
 import threading
 import unittest
@@ -54,7 +55,7 @@ class LocalServerSecurityTests(unittest.TestCase):
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
         self.assertNotIn("unsafe-inline", headers["Content-Security-Policy"])
-        for path in ("/app.js", "/app.css"):
+        for path in ("/app.js", "/app.css", "/pricing.js"):
             self.assertEqual(self.request("GET", path)[0], 200)
         self.assertEqual(self.request("GET", "/server.py")[0], 404)
         self.assertEqual(self.request("GET", "/", headers={"Host": "evil.example"})[0], 403)
@@ -70,11 +71,23 @@ class LocalServerSecurityTests(unittest.TestCase):
             model.assert_not_called()
 
     def test_same_origin_json_reaches_model(self):
-        with patch.object(server, "call_ollama", return_value={"summary": "演示"}) as model:
+        with patch.object(server, "call_ollama", return_value=({"summary": "演示"}, {"input_tokens": 123, "output_tokens": 45})) as model:
             status, _headers, data = self.claim_request()
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(data)["mode"], "ollama")
+        self.assertEqual(json.loads(data)["usage"], {"input_tokens": 123, "output_tokens": 45})
         model.assert_called_once()
+
+    def test_ollama_usage_is_taken_from_model_response(self):
+        claim = server.normalize_claim({"claimant": "演示客户"})
+        response = {"message": {"content": "{}"}, "prompt_eval_count": 432, "eval_count": 87}
+        with patch.object(server.OLLAMA_OPENER, "open", return_value=io.BytesIO(json.dumps(response).encode("utf-8"))):
+            _analysis, usage = server.call_ollama(claim, server.rule_screen(claim))
+        self.assertEqual(usage, {"input_tokens": 432, "output_tokens": 87})
+        response["prompt_eval_count"] = True
+        with patch.object(server.OLLAMA_OPENER, "open", return_value=io.BytesIO(json.dumps(response).encode("utf-8"))):
+            _analysis, usage = server.call_ollama(claim, server.rule_screen(claim))
+        self.assertIsNone(usage)
 
     def test_ollama_url_cannot_send_claims_to_remote_host(self):
         for url in (

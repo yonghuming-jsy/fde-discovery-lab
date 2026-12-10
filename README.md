@@ -8,6 +8,7 @@
 
 - 公网页面：[卡尔德保险理赔服务台](https://yonghuming-jsy.github.io/fde-discovery-lab/)
 - 演示数据为虚构样例。GitHub Pages 使用规则演示模式；本地 Ollama 模型需在本机启动项目服务。
+- 页面下方“项目报价与 ROI”可调整 Token、业务量、算力、实施、运维和收益参数，并导出三档报价 CSV。测算口径见 [docs/quote-method.md](docs/quote-method.md)。
 
 ## 本地运行
 
@@ -27,6 +28,7 @@ python3 server.py
 2. **规则筛查**：检查必填信息和常见材料缺项；伤情、火灾、爆炸、被困或急救信号优先转人工。
 3. **模型分流**：本地 Ollama 输出结构化摘要、建议队列、补充清单、风险信号和沟通草稿。
 4. **人工复核**：核验保单、事故资料和建议后，理赔人员手动记录复核状态。
+5. **企业报价**：按本地部署或外部 API 的假设计算 Token 用量、模型费、首年与续年报价、超量单价及 ROI。本地模型返回实测 Token 时可一键带入。
 
 业务假设、参与角色和验收指标见 [docs/business-scenario.md](docs/business-scenario.md)；系统结构和接口见 [docs/architecture.md](docs/architecture.md)。
 
@@ -51,10 +53,13 @@ python3 server.py
 index.html             单页工作台与内容安全策略
 app.css                页面样式
 app.js                 规则演示与本地模型界面
+pricing.js             企业报价与 ROI 计算
 server.py              本机 HTTP 服务、规则筛查、Ollama 调用与输出校验
 tests/test_security.py 本地接口安全边界测试
+tests/pricing.test.js  报价公式和情景测试
 docs/architecture.md   系统结构、数据流和边界
 docs/business-scenario.md 业务范围、角色、待验证假设和指标
+docs/quote-method.md    报价公式与默认假设
 LICENSE                MIT License
 ```
 

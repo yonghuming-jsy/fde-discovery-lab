@@ -26,6 +26,8 @@ flowchart LR
 
 模型调用使用 Ollama `POST /api/chat`，关闭流式输出，并通过 JSON Schema 约束 `summary`、`urgency`、`recommended_queue`、`missing_items`、`risk_signals`、`customer_message`。服务对 JSON 内容和枚举值再次校验，再合并规则筛查结果。
 
+模型响应中的 `prompt_eval_count`、`eval_count` 经非负整数检查后，作为 `usage.input_tokens`、`usage.output_tokens` 返回。网页可将实测值带入报价表；静态 GitHub Pages 只提供可编辑的示例 Token 假设。报价公式见 [quote-method.md](quote-method.md)。
+
 ## 路由与人工闸门
 
 - 规则发现人身伤害、火灾、爆炸、被困或急救描述时，服务强制将队列设为“紧急人工复核”。模型不能降低该优先级。

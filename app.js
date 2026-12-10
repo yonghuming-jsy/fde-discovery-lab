@@ -46,6 +46,15 @@
     }
     let state = loadState();
     let toastTimer;
+    let lastMeasured = null;
+    const QUOTE_FIELDS = {
+      mode: "qMode", cases: "qCases", steps: "qSteps", retry: "qRetry",
+      inputTokens: "qInput", outputTokens: "qOutput", inputRate: "qInputRate",
+      outputRate: "qOutputRate", days: "qDays", dayCost: "qDayCost",
+      infra: "qInfra", support: "qSupport", unitCost: "qUnitCost",
+      buffer: "qBuffer", markup: "qMarkup", minutes: "qMinutes",
+      hourly: "qHourly", conversion: "qConversion"
+    };
 
     function saveState() {
       updateSummary();
@@ -223,6 +232,8 @@
       let result = ruleResult;
       state.mode = "rules";
       state.model = "";
+      lastMeasured = null;
+      renderMeasured();
       try {
         if (!CAN_CALL_LOCAL_API) throw new Error("Public demo runs in local rules mode");
         const response = await fetch(`${API_PREFIX}/api/triage`, {
@@ -235,6 +246,10 @@
         result = mergeAnalysis(data.analysis, ruleResult);
         state.mode = data.mode || "ollama";
         state.model = data.model || "";
+        if (data.usage && Number.isSafeInteger(data.usage.input_tokens) && Number.isSafeInteger(data.usage.output_tokens)) {
+          lastMeasured = data.usage;
+          renderMeasured();
+        }
       } catch (_) {
         result = ruleResult;
         state.mode = "rules";
@@ -254,6 +269,8 @@
       state.mode = "";
       state.model = "";
       state.reviewed = false;
+      lastMeasured = null;
+      renderMeasured();
       renderForm();
       saveState();
       renderAnalysis();
@@ -265,6 +282,8 @@
       state.mode = "";
       state.model = "";
       state.reviewed = false;
+      lastMeasured = null;
+      renderMeasured();
       renderForm();
       saveState();
       renderAnalysis();
@@ -321,9 +340,85 @@
         state.mode = "";
         state.model = "";
         state.reviewed = false;
+        lastMeasured = null;
+        renderMeasured();
         saveState();
         renderAnalysis();
       }
+    }
+
+    const money = (value, digits = 0) => `¥${value.toLocaleString("zh-CN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+    const number = (value) => Math.round(value).toLocaleString("zh-CN");
+    const percent = (value) => value === null ? "—" : `${value.toFixed(1)}%`;
+
+    function readQuote() {
+      const values = {};
+      for (const [key, id] of Object.entries(QUOTE_FIELDS)) values[key] = $(id).value;
+      return CalderPricing.normalize(values);
+    }
+    function renderMeasured() {
+      $("measuredRow").hidden = !lastMeasured;
+      if (lastMeasured) $("measuredText").textContent = `最近一次 Ollama 实测：输入 ${number(lastMeasured.input_tokens)} / 输出 ${number(lastMeasured.output_tokens)} Token`;
+    }
+    function renderQuote() {
+      const inputs = readQuote();
+      const result = CalderPricing.calculate(inputs);
+      $("apiRates").hidden = inputs.mode !== "api";
+      $("qModeNote").textContent = inputs.mode === "local"
+        ? "本地 Ollama 无按 Token 收取的 API 费；算力、部署与运维单独计入。"
+        : "API 单价是课件示例参数，可按签约时价格修改；当前演示并未接入外部 API。";
+      $("qFirstYear").textContent = money(result.firstYear);
+      $("qImplementation").textContent = money(result.implementation);
+      $("qAnnual").textContent = `${money(result.annualService)} / 年`;
+      $("qRenewal").textContent = `${money(result.renewal)} / 年`;
+      $("qOverage").textContent = `${money(result.overage, 2)} / 单`;
+      $("qInputVolume").textContent = number(result.inputVolume);
+      $("qOutputVolume").textContent = number(result.outputVolume);
+      $("qModelMonthly").textContent = money(result.modelMonthly, 2);
+      $("qInfraMonthly").textContent = money(inputs.infra);
+      $("qBenefit").textContent = money(result.annualBenefit);
+      $("qRoi").textContent = percent(result.roi);
+      $("qPayback").textContent = result.payback === null ? "未回本" : `${result.payback.toFixed(1)} 个月`;
+      const rows = [
+        ["保守", 0.7], ["基准", 1], ["高峰", 1.6]
+      ];
+      $("scenarioRows").replaceChildren();
+      for (const [name, multiplier] of rows) {
+        const item = CalderPricing.calculate(inputs, multiplier);
+        const tr = document.createElement("tr");
+        for (const cell of [name, number(item.cases), number(item.inputVolume + item.outputVolume), money(item.modelMonthly, 2), money(item.firstYear), percent(item.roi)]) {
+          const td = document.createElement("td");
+          td.textContent = cell;
+          tr.append(td);
+        }
+        $("scenarioRows").append(tr);
+      }
+    }
+    function exportQuote() {
+      const input = readQuote();
+      const fields = [
+        ["模型方案", input.mode === "local" ? "本地 Ollama" : "外部 API 测算"],
+        ["月报案量", input.cases], ["调用次数/单", input.steps], ["重试率%", input.retry],
+        ["输入 Token/次", input.inputTokens], ["输出 Token/次", input.outputTokens],
+        ["输入价 元/百万 Token", input.mode === "api" ? input.inputRate : 0],
+        ["输出价 元/百万 Token", input.mode === "api" ? input.outputRate : 0],
+        ["实施人天", input.days], ["成本 元/人天", input.dayCost],
+        ["算力部署 元/月", input.infra], ["运维支持 元/月", input.support],
+        ["其他处理成本 元/单", input.unitCost], ["用量预留%", input.buffer],
+        ["报价加成%", input.markup], ["节省分钟/单", input.minutes],
+        ["综合人力成本 元/小时", input.hourly], ["收益转化系数%", input.conversion]
+      ];
+      const lines = ["卡尔德保险 FNOL 项目报价测算", "参数,数值", ...fields.map((row) => row.join(",")), "", "情景,月报案量,月输入 Token,月输出 Token,月模型费 元,一次性实施费 元,年服务费 元,首年报价 元,超量单价 元/单,年有效收益 元,首年 ROI %,回本月数"];
+      for (const [name, multiplier] of [["保守", 0.7], ["基准", 1], ["高峰", 1.6]]) {
+        const r = CalderPricing.calculate(input, multiplier);
+        lines.push([name, r.cases, r.inputVolume, r.outputVolume, r.modelMonthly.toFixed(2), r.implementation.toFixed(2), r.annualService.toFixed(2), r.firstYear.toFixed(2), r.overage.toFixed(2), r.annualBenefit.toFixed(2), r.roi === null ? "" : r.roi.toFixed(2), r.payback === null ? "" : r.payback.toFixed(2)].join(","));
+      }
+      lines.push("", "说明,教学测算；实际报价须按客户数据及签约价格复核");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      link.download = "calder-fnol-quote.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
     $("claimForm").addEventListener("input", handleClaimEdit);
@@ -335,7 +430,20 @@
     $("copyButton").addEventListener("click", copyMessage);
     $("reviewConfirm").addEventListener("change", () => { $("recordReviewButton").disabled = !$("reviewConfirm").checked || state.reviewed; });
     $("recordReviewButton").addEventListener("click", recordReview);
+    for (const id of Object.values(QUOTE_FIELDS)) {
+      $(id).addEventListener("input", renderQuote);
+      $(id).addEventListener("change", renderQuote);
+    }
+    $("applyMeasured").addEventListener("click", () => {
+      if (!lastMeasured) return;
+      $("qInput").value = lastMeasured.input_tokens;
+      $("qOutput").value = lastMeasured.output_tokens;
+      renderQuote();
+      toast("已带入实测 Token");
+    });
+    $("exportQuote").addEventListener("click", exportQuote);
     renderForm();
     renderAnalysis();
+    renderQuote();
     refreshModelStatus();
   })();
