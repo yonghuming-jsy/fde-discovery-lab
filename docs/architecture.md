@@ -7,12 +7,13 @@ flowchart LR
     A[报案表单] --> B[本机 API 输入校验]
     B --> C[FNOL Harness]
     C --> D[缺项与安全规则工具]
-    D --> E[Ollama 本地模型，最多一次]
-    D --> F[输出护栏]
-    E --> F
-    F --> G[分流结果与沟通草稿]
-    G --> H[理赔人员复核]
-    H --> I[页面内存与 Markdown 导出]
+    D --> E[关键词 RAG 检索，最多三条]
+    E --> F[Ollama 本地模型，最多一次]
+    D --> G[输出护栏]
+    F --> G
+    G --> H[分流结果与沟通草稿]
+    H --> I[理赔人员复核]
+    I --> J[页面内存与 Markdown 导出]
 ```
 
 ## 接口
@@ -26,7 +27,7 @@ flowchart LR
 
 模型调用使用 Ollama `POST /api/chat`，关闭流式输出，并通过 JSON Schema 约束 `summary`、`urgency`、`recommended_queue`、`missing_items`、`risk_signals`、`customer_message`。服务对 JSON 内容和枚举值再次校验，再合并规则筛查结果。
 
-`harness.py` 负责固定的五步执行：输入校验确认、规则工具、一次模型生成、输出护栏、人工复核等待。模型调用失败或输出无效时使用规则结果；`trace` 只含步骤 ID 与状态（完成、回退、待处理），不含报案字段或模型原文。GitHub Pages 无后端，页面显示对应的规则演示执行记录，不声称运行了本地模型。
+`harness.py` 负责固定的六步执行：输入校验确认、规则工具、有限知识检索、一次模型生成、输出护栏、人工复核等待。`knowledge.py` 以本地关键词匹配从合成知识片段中挑选最多三条，并携带来源、版本和章节；它不调用外部向量数据库。模型调用失败或输出无效时使用规则结果；`trace` 只含步骤 ID 与状态（完成、回退、待处理），不含报案字段或模型原文。GitHub Pages 无后端，浏览器使用同一批合成资料做演示检索，不声称运行了本地模型。
 
 模型响应中的 `prompt_eval_count`、`eval_count` 经非负整数检查后，作为 `usage.input_tokens`、`usage.output_tokens` 返回。网页可将实测值带入报价表；静态 GitHub Pages 只提供可编辑的示例 Token 假设。报价公式见 [quote-method.md](quote-method.md)。
 

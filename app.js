@@ -24,9 +24,41 @@
     const ALLOWED_DOCS = new Set(["保单资料", "驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片", "维修报价单", "事故认定材料", "就医材料"]);
     const BASE_REVIEW = ["核对保单有效状态及险种", "核对事故信息与支持材料", "由理赔人员判断保障责任及后续处理"];
     const HARNESS_STEPS = [
-      ["input", "输入校验"], ["screen", "规则工具"], ["model", "Ollama"],
+      ["input", "输入校验"], ["screen", "规则工具"], ["retrieve", "RAG 检索"], ["model", "Ollama"],
       ["guardrail", "结果护栏"], ["review", "人工复核"]
     ];
+    const EVIDENCE_ITEMS = [
+      { source_id: "FNOL-OPS-01", title: "车险首次报案材料清单", version: "DEMO-1.2", section: "第 3 节", excerpt: "初次受理时核对驾驶证、行驶证、事故现场和车辆受损材料。材料未齐时列出待补项，由经办人员联系报案人补充。", keywords: ["驾驶证", "行驶证", "现场照片", "车辆受损", "事故照片", "材料", "待补", "事故认定", "就医材料"] },
+      { source_id: "FNOL-SAFE-02", title: "安全信号优先处置", version: "DEMO-1.0", section: "第 2 节", excerpt: "出现人员受伤、火灾、爆炸、被困或急救描述时，优先转人工确认安全与后续联络，不由系统判定责任或赔付。", keywords: ["受伤", "人伤", "火灾", "起火", "爆炸", "被困", "急救", "安全信号", "优先人工"] },
+      { source_id: "FNOL-COMMS-03", title: "首次联系沟通口径", version: "DEMO-0.9", section: "第 1 节", excerpt: "只说明已收到资料、需补充项目和预计后续联系，不承诺责任认定、理赔通过或赔付金额。", keywords: ["客户", "沟通", "联系", "补充", "话术", "承诺", "赔付", "责任认定"] }
+    ];
+    const VIEW_META = {
+      dashboard: ["MISSION CONTROL / FNOL", "车险首次报案工作台", "从资料收集到人工交接，保留证据、执行步骤和复核责任。"],
+      rag: ["RAG / GROUNDED SEARCH", "报案知识库", "按关键词检索演示片段，并查看版本与来源。"],
+      graph: ["WIKI / KNOWLEDGE GRAPH", "理赔知识图谱", "查看报案、材料、风险、队列和来源之间的关联。"],
+      harness: ["AGENT RUNTIME / BOUNDED HARNESS", "Harness 运行记录", "检查本次分流的工具步骤、知识依据与人工闸门。"],
+      review: ["HUMAN REVIEW / DECISION GATE", "人工复核队列", "分流建议进入人工确认后，才记录复核状态。"],
+      rbac: ["SAAS / ROLE MATRIX", "组织与角色权限", "演示组织、角色与功能边界。"],
+      quote: ["COMMERCIAL ESTIMATE", "项目报价与 ROI", "测算 Token 用量、项目报价、运维成本与回本周期。"],
+      notes: ["ENGINEERING NOTES / PROJECT SCOPE", "系统架构与边界", "项目组件、数据范围与运行环境。"]
+    };
+    const TOPOLOGY_DETAILS = [
+      ["01 · 报案录入", "经办人员录入基本信息、事故经过和已收材料。"],
+      ["02 · 规则筛查", "本地规则标记缺项与安全信号；不查询保单或判断责任。"],
+      ["03 · 证据检索", "从合成知识库选择最多 3 条相关片段，并携带来源版本。"],
+      ["04 · Harness", "限制工具范围与模型调用次数，输出经过护栏检查。"],
+      ["05 · 人工复核", "理赔人员核对保单与事故资料，系统不能跳过此节点。"],
+      ["06 · 客户沟通", "生成中性草稿供人员编辑；不会自动发送。"]
+    ];
+    const GRAPH_ENTITIES = {
+      claim: ["报案事件 · FNOL Case", "案件主记录关联保单、材料、风险信号、建议队列与人工复核。演示环境不查询真实保单。", "CASE-DEMO-1203"],
+      policy: ["保单信息 · Policy", "由授权人员核对保单有效状态与险种；此演示不会连接保单系统。", "CALDER-DEMO-2026-001"],
+      docs: ["案件材料 · Documents", "记录已收材料与待补项。材料完整与否由经办人员确认。", "FNOL-OPS-01 / §3"],
+      risk: ["安全信号 · Risk flags", "人伤、火灾、爆炸、被困或急救描述会进入优先人工核查。", "FNOL-SAFE-02 / §2"],
+      queue: ["处理队列 · Routing", "队列建议只用于分流，不构成责任认定或赔付结论。", "FNOL-DEMO-QUEUE"],
+      review: ["复核记录 · Human review", "复核由理赔人员确认；当前仅在页面内显示演示状态。", "HUMAN-GATE / REQUIRED"],
+      source: ["知识来源 · Evidence", "检索结果展示合成片段、版本号与章节，可从知识库查看完整内容。", "FNOL-OPS-01 / DEMO"]
+    };
 
     function clone(value) { return JSON.parse(JSON.stringify(value)); }
     function loadState() {
@@ -44,9 +76,9 @@
         if (["待确认", "无人受伤", "有人受伤"].includes(saved.claim.injury)) claim.injury = saved.claim.injury;
         if (["待确认", "未报警", "已报警"].includes(saved.claim.police)) claim.police = saved.claim.police;
         if (Array.isArray(saved.claim.documents)) claim.documents = saved.claim.documents.filter((item) => ALLOWED_DOCS.has(item));
-        return { claim, analysis: null, mode: "", model: "", trace: null, reviewed: false };
+        return { claim, analysis: null, mode: "", model: "", trace: null, evidence: [], reviewed: false };
       }
-      return { claim: clone(DEMO_CLAIM), analysis: null, mode: "", model: "", trace: null, reviewed: false };
+      return { claim: clone(DEMO_CLAIM), analysis: null, mode: "", model: "", trace: null, evidence: [], reviewed: false };
     }
     let state = loadState();
     let toastTimer;
@@ -69,6 +101,132 @@
       el.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+    }
+    function setView(view, push = true) {
+      if (!VIEW_META[view]) view = "dashboard";
+      document.querySelectorAll(".view-panel").forEach((panel) => { panel.hidden = panel.id !== `view-${view}`; });
+      document.querySelectorAll(".nav-button[data-view]").forEach((button) => {
+        const active = button.dataset.view === view;
+        button.classList.toggle("active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      const [kicker, title, subtitle] = VIEW_META[view];
+      $("pageKicker").textContent = kicker;
+      $("pageTitle").textContent = title;
+      $("pageSubtitle").textContent = subtitle;
+      if (location.hash !== `#${view}`) {
+        const method = push ? "pushState" : "replaceState";
+        history[method](null, "", `#${view}`);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function renderRagSearch() {
+      const query = $("evidenceQuery").value.trim().toLocaleLowerCase();
+      let visible = 0;
+      document.querySelectorAll(".evidence-card").forEach((card) => {
+        const haystack = `${card.dataset.evidence || ""} ${card.textContent}`.toLocaleLowerCase();
+        const matches = !query || haystack.includes(query);
+        card.hidden = !matches;
+        if (matches) visible += 1;
+      });
+      $("emptyEvidence").hidden = visible > 0;
+      $("knowledgeCount").textContent = `${visible} 条资料`;
+    }
+    function retrieveDemoEvidence(claim, rules) {
+      const searchable = [claim.description, claim.injury, claim.police, ...(claim.documents || []), ...(rules.missing_items || []), ...(rules.risk_signals || [])].join(" ");
+      return EVIDENCE_ITEMS.map((item, index) => ({
+        item,
+        score: item.keywords.reduce((total, keyword) => total + (searchable.includes(keyword) ? 1 : 0), 0),
+        order: index
+      }))
+        .sort((a, b) => b.score - a.score || a.order - b.order)
+        .slice(0, 3)
+        .map(({ item }) => ({ source_id: item.source_id, title: item.title, version: item.version, section: item.section, excerpt: item.excerpt }));
+    }
+    function cleanEvidence(items) {
+      if (!Array.isArray(items)) return [];
+      const allowed = new Set(EVIDENCE_ITEMS.map((item) => item.source_id));
+      return items.slice(0, 3).filter((item) => item && allowed.has(item.source_id)).map((item) => {
+        const source = EVIDENCE_ITEMS.find((entry) => entry.source_id === item.source_id);
+        return { source_id: source.source_id, title: source.title, version: source.version, section: source.section, excerpt: source.excerpt };
+      });
+    }
+    function renderEvidenceReferences(containerId, evidence) {
+      const container = $(containerId);
+      container.replaceChildren();
+      (evidence || []).forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "source-reference";
+        const meta = document.createElement("div");
+        meta.className = "source-reference-meta";
+        const source = document.createElement("code");
+        source.textContent = item.source_id;
+        const version = document.createElement("span");
+        version.textContent = `${item.version} · ${item.section}`;
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+        const excerpt = document.createElement("p");
+        excerpt.textContent = item.excerpt;
+        meta.append(source, version);
+        card.append(meta, title, excerpt);
+        container.append(card);
+      });
+      const analysisBlock = $("analysisEvidenceBlock");
+      if (analysisBlock) analysisBlock.hidden = !evidence || !evidence.length;
+      if (containerId === "runtimeEvidence") $("runtimeEvidence").closest(".runtime-evidence").hidden = !evidence || !evidence.length;
+    }
+    function renderReviewQueue() {
+      const pending = state.reviewed ? 0 : 1;
+      $("reviewCount").textContent = String(pending);
+      $("metricReview").textContent = `${String(pending).padStart(2, "0")} 件`;
+      $("reviewQueueStatus").textContent = pending ? "1 项待处理" : "已完成复核";
+      $("reviewQueueStatus").className = pending ? "status-pill accent" : "status-pill";
+      $("reviewQueueState").textContent = state.reviewed ? "已记录复核" : state.analysis ? "待人工复核" : "待分流";
+      $("reviewQueueSummary").textContent = state.reviewed
+        ? "复核状态已记录在当前页面；刷新后不会保留。"
+        : state.analysis
+          ? `${state.analysis.recommended_queue || "待处理"} · ${state.analysis.summary || "等待理赔人员核对。"}`
+          : "运行 Harness 后，分流建议将显示在这里，等待理赔人员核对。";
+    }
+    function renderHarnessPanel() {
+      const hasRun = Array.isArray(state.trace);
+      $("runtimeMode").textContent = !hasRun ? "等待执行" : state.mode === "ollama" ? "Ollama 已运行" : "规则演示";
+      $("runtimeModel").textContent = state.mode === "ollama" ? (state.model || "本地模型") : hasRun ? "未调用 · 规则模式" : "尚未调用";
+      $("runtimeInputTokens").textContent = lastMeasured ? number(lastMeasured.input_tokens) : "—";
+      $("runtimeOutputTokens").textContent = lastMeasured ? number(lastMeasured.output_tokens) : "—";
+      $("runtimeEmpty").hidden = hasRun;
+      const statuses = new Map((state.trace || []).filter((item) => item && typeof item.step === "string").map((item) => [item.step, item.status]));
+      const host = $("runtimeSteps");
+      host.replaceChildren();
+      HARNESS_STEPS.forEach(([step, label], index) => {
+        const status = step === "review" && state.reviewed ? "done" : statuses.get(step) || "pending";
+        const row = document.createElement("div");
+        row.className = `runtime-stage ${status}`;
+        const numberBadge = document.createElement("span");
+        numberBadge.className = "runtime-stage-number";
+        numberBadge.textContent = String(index + 1).padStart(2, "0");
+        const name = document.createElement("strong");
+        name.textContent = label;
+        const stateLabel = document.createElement("span");
+        stateLabel.className = "runtime-stage-status";
+        stateLabel.textContent = { done: "完成", skipped: "未运行", fallback: "规则回退", pending: "待处理" }[status] || "待处理";
+        row.append(numberBadge, name, stateLabel);
+        host.append(row);
+      });
+      renderEvidenceReferences("runtimeEvidence", state.evidence || []);
+    }
+    function renderGraphEntity(entity) {
+      const details = GRAPH_ENTITIES[entity] || GRAPH_ENTITIES.claim;
+      $("entityTitle").textContent = details[0];
+      $("entityDescription").textContent = details[1];
+      $("entitySource").textContent = details[2];
+      document.querySelectorAll(".graph-node").forEach((node) => node.classList.toggle("selected", node.dataset.entity === entity));
+    }
+    function openReviewCase() {
+      setView("dashboard");
+      const target = state.analysis ? $("resultContent") : $("claimForm");
+      window.setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
     }
     function renderForm() {
       Object.entries(state.claim).forEach(([key, value]) => {
@@ -126,8 +284,11 @@
       if (!hasAnalysis) {
         $("modeBadge").textContent = "等待分析";
         $("modeBadge").className = "status-pill";
+        renderEvidenceReferences("analysisEvidence", []);
         updateSummary();
         updateWorkflow();
+        renderReviewQueue();
+        renderHarnessPanel();
         return;
       }
       $("modeBadge").textContent = state.mode === "ollama" ? `Ollama · ${state.model || "本地模型"}` : "规则演示";
@@ -158,6 +319,9 @@
       });
       updateSummary();
       updateWorkflow();
+      renderReviewQueue();
+      renderHarnessPanel();
+      renderEvidenceReferences("analysisEvidence", state.evidence || []);
     }
     function assessRules(claim) {
       const missing = REQUIRED_FIELDS.filter(([key]) => !claim[key]).map(([, label]) => label);
@@ -213,7 +377,7 @@
     function ruleTrace() {
       return [
         { step: "input", status: "done" }, { step: "screen", status: "done" },
-        { step: "model", status: "skipped" }, { step: "guardrail", status: "done" },
+        { step: "retrieve", status: "done" }, { step: "model", status: "skipped" }, { step: "guardrail", status: "done" },
         { step: "review", status: "pending" }
       ];
     }
@@ -240,6 +404,7 @@
       if (event) event.preventDefault();
       const claim = readForm();
       const ruleResult = assessRules(claim);
+      state.evidence = retrieveDemoEvidence(claim, ruleResult);
       const button = $("formAnalyzeButton");
       button.disabled = true;
       button.textContent = "处理中…";
@@ -262,6 +427,7 @@
         state.mode = data.mode || "ollama";
         state.model = data.model || "";
         state.trace = Array.isArray(data.trace) ? data.trace : ruleTrace();
+        state.evidence = cleanEvidence(data.evidence) || state.evidence;
         if (data.usage && Number.isSafeInteger(data.usage.input_tokens) && Number.isSafeInteger(data.usage.output_tokens)) {
           lastMeasured = data.usage;
           renderMeasured();
@@ -286,6 +452,7 @@
       state.mode = "";
       state.model = "";
       state.trace = null;
+      state.evidence = [];
       state.reviewed = false;
       lastMeasured = null;
       renderMeasured();
@@ -300,6 +467,7 @@
       state.mode = "";
       state.model = "";
       state.trace = null;
+      state.evidence = [];
       state.reviewed = false;
       lastMeasured = null;
       renderMeasured();
@@ -328,6 +496,7 @@
         lines.push("### Harness 执行", ...HARNESS_STEPS.map(([step, label]) =>
           `- ${label}：${step === "review" && state.reviewed ? "完成" : { done: "完成", skipped: "未运行", fallback: "回退规则", pending: "待处理" }[statuses.get(step)] || "待处理"}`
         ), "");
+        lines.push("### 知识引用", ...(state.evidence.length ? state.evidence.map((item) => `- ${item.source_id} · ${item.title} · ${item.version} · ${item.section}`) : ["- 无"]), "");
       }
       lines.push("---", "演示项目；所有分流建议均需理赔人员复核，不构成保障或赔付结论。");
       const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
@@ -365,6 +534,7 @@
         state.mode = "";
         state.model = "";
         state.trace = null;
+        state.evidence = [];
         state.reviewed = false;
         lastMeasured = null;
         renderMeasured();
@@ -450,6 +620,36 @@
     $("claimForm").addEventListener("input", handleClaimEdit);
     $("claimForm").addEventListener("change", handleClaimEdit);
     $("claimForm").addEventListener("submit", runAnalysis);
+    document.querySelectorAll(".nav-button[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
+    document.querySelectorAll("[data-go-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.goView)));
+    document.querySelectorAll("[data-topology]").forEach((button) => button.addEventListener("click", () => {
+      document.querySelectorAll("[data-topology]").forEach((node) => node.classList.toggle("selected", node === button));
+      const detail = TOPOLOGY_DETAILS[Number(button.dataset.topology)];
+      if (detail) { $("topologyDetailTitle").textContent = detail[0]; $("topologyDetailText").textContent = detail[1]; }
+    }));
+    document.querySelectorAll(".graph-node[data-entity]").forEach((button) => button.addEventListener("click", () => renderGraphEntity(button.dataset.entity)));
+    $("roleSelect").addEventListener("change", () => {
+      $("activeRoleSummary").textContent = `${$("roleSelect").selectedOptions[0].textContent}（演示）`;
+      toast("已切换演示身份");
+    });
+    $("searchEvidence").addEventListener("click", renderRagSearch);
+    $("evidenceQuery").addEventListener("keydown", (event) => { if (event.key === "Enter") renderRagSearch(); });
+    $("evidenceQuery").addEventListener("input", renderRagSearch);
+    document.querySelectorAll(".filter-chip").forEach((chip) => chip.addEventListener("click", () => {
+      document.querySelectorAll(".filter-chip").forEach((item) => item.classList.toggle("active", item === chip));
+      const queries = { "车险首次报案": "", "受理流程": "材料", "客户沟通": "沟通" };
+      $("evidenceQuery").value = queries[chip.textContent.trim()] ?? "";
+      renderRagSearch();
+    }));
+    document.querySelectorAll("[data-open-claim]").forEach((button) => button.addEventListener("click", () => {
+      setView("dashboard");
+      window.setTimeout(() => $("claimForm").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    }));
+    $("openReviewCase").addEventListener("click", openReviewCase);
+    document.querySelectorAll("[data-run-harness]").forEach((button) => button.addEventListener("click", async () => {
+      await runAnalysis();
+      setView("harness");
+    }));
     $("sampleButton").addEventListener("click", loadSample);
     $("clearButton").addEventListener("click", clearClaim);
     $("exportButton").addEventListener("click", exportRecord);
@@ -468,8 +668,14 @@
       toast("已带入实测 Token");
     });
     $("exportQuote").addEventListener("click", exportQuote);
+    window.addEventListener("popstate", () => setView(location.hash.slice(1), false));
+    window.addEventListener("hashchange", () => setView(location.hash.slice(1), false));
     renderForm();
     renderAnalysis();
     renderQuote();
+    renderRagSearch();
+    renderGraphEntity("claim");
+    $("activeRoleSummary").textContent = $("roleSelect").selectedOptions[0].textContent;
+    setView(location.hash.replace(/^#/, "") === "quote" ? "quote" : location.hash.replace(/^#/, "") || "dashboard", false);
     refreshModelStatus();
   })();

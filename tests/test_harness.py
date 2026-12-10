@@ -48,7 +48,7 @@ class FnolHarnessTests(unittest.TestCase):
         run = FnolHarness(server.rule_screen, generate, server.guardrail_analysis).run(self.claim())
         self.assertEqual(run["mode"], "rules")
         self.assertIsNone(run["usage"])
-        self.assertEqual(run["trace"][2], {"step": "model", "status": "fallback"})
+        self.assertEqual(run["trace"][3], {"step": "model", "status": "fallback"})
         self.assertEqual(generate.call_count, 1)
         self.assertEqual(run["analysis"]["recommended_queue"], "车险初审")
 

@@ -12,31 +12,78 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">卡</span><span class="brand-name">卡尔德保险 · 理赔服务台</span></div>
-    <div class="topbar-meta"><span>季沈怡</span><span class="meta-tag">演示版</span></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">卡</span><span class="brand-lockup"><span class="brand-name">卡尔德 · 理赔协同</span><span class="brand-en">CLAIMS OPERATIONS / FNOL</span></span></div>
+    <div class="topbar-meta">
+      <span class="org-tag">演示组织 · 卡尔德保险</span>
+      <label class="role-switch"><span>当前演示身份</span><select id="roleSelect" aria-label="当前演示身份"><option value="组织管理员">季沈怡 · 组织管理员</option><option value="报案受理员">报案受理员</option><option value="理赔复核员">理赔复核员</option></select></label>
+      <span class="meta-tag">静态演示</span>
+    </div>
   </header>
 
-  <main class="page">
-    <section class="page-heading">
-      <h1>首次报案材料分流与服务沟通</h1>
-      <div class="heading-actions">
-        <a class="button button-link" href="#quote">项目报价</a>
-        <button class="button" id="exportButton" type="button">导出案件记录</button>
-      </div>
-    </section>
+  <div class="environment-banner">
+    <span><strong>合成演示数据</strong><span class="banner-divider">/</span>仅本地规则与 Harness 预览<span class="banner-divider">/</span>不连接保险公司系统或客户资料</span>
+    <span class="boundary-counts"><span>业务写入 <b>0</b></span><span>外部发送 <b>0</b></span><span>人工闸门 <b>开启</b></span></span>
+  </div>
 
-    <section class="summary" aria-label="案件概况">
-      <div class="summary-item"><span class="summary-label">案件编号</span><span class="summary-value">CALDER-DEMO-1203</span></div>
-      <div class="summary-item"><span class="summary-label">业务类型</span><span class="summary-value">机动车辆保险</span></div>
-      <div class="summary-item"><span class="summary-label">处理状态</span><span class="summary-value" id="caseStatus">待分流</span></div>
-    </section>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="org-card"><span class="org-overline">CURRENT ORGANIZATION</span><strong>卡尔德保险</strong><span>机动车理赔 · 演示空间</span></div>
+      <nav class="side-nav" aria-label="主导航">
+        <span class="nav-caption">理赔运营</span>
+        <button class="nav-button active" type="button" data-view="dashboard"><span class="nav-icon">01</span><span>业务工作台</span><small>MISSION CONTROL</small></button>
+        <button class="nav-button" type="button" data-view="rag"><span class="nav-icon">02</span><span>RAG 知识库</span><small>GROUNDED SEARCH</small></button>
+        <button class="nav-button" type="button" data-view="graph"><span class="nav-icon">03</span><span>Wiki 与图谱</span><small>KNOWLEDGE GRAPH</small></button>
+        <button class="nav-button" type="button" data-view="harness"><span class="nav-icon">04</span><span>Harness 运行</span><small>AGENT RUNTIME</small></button>
+        <button class="nav-button" type="button" data-view="review"><span class="nav-icon">05</span><span>人工复核</span><small>HUMAN REVIEW</small><span class="nav-count" id="reviewCount">1</span></button>
+        <span class="nav-caption nav-caption-spaced">项目管理</span>
+        <button class="nav-button" type="button" data-view="rbac"><span class="nav-icon">06</span><span>角色权限</span><small>SAAS / RBAC</small></button>
+        <button class="nav-button" type="button" data-view="quote"><span class="nav-icon">07</span><span>报价与 ROI</span><small>COMMERCIALS</small></button>
+        <button class="nav-button" type="button" data-view="notes"><span class="nav-icon">08</span><span>技术说明</span><small>ENGINEERING NOTES</small></button>
+      </nav>
+      <div class="sidebar-boundary"><span class="boundary-title">只读安全边界</span><p>无理赔写入<br>无自动外发<br>复核不能跳过</p><span class="boundary-code">LOCAL / SYNTHETIC</span></div>
+    </aside>
 
-    <nav class="workflow" aria-label="案件处理流程">
-      <div class="workflow-step active" data-flow="intake"><span class="step-number">1</span><span>报案录入</span></div>
-      <div class="workflow-step" data-flow="screen"><span class="step-number">2</span><span>风险筛查</span></div>
-      <div class="workflow-step" data-flow="triage"><span class="step-number">3</span><span>材料分流</span></div>
-      <div class="workflow-step" data-flow="review"><span class="step-number">4</span><span>人工复核</span></div>
-    </nav>
+    <div class="content-column">
+      <header class="page-heading">
+        <div><span class="section-kicker" id="pageKicker">MISSION CONTROL / FNOL</span><h1 id="pageTitle">车险首次报案工作台</h1><p id="pageSubtitle">从资料收集到人工交接，保留证据、执行步骤和复核责任。</p></div>
+        <div class="heading-actions"><button class="button" id="exportButton" type="button">导出案件记录</button></div>
+      </header>
+
+      <main class="main-content">
+        <section class="view-panel" id="view-dashboard">
+          <div class="metric-grid">
+            <article class="metric-card"><span>待补材料 <small>演示队列</small></span><strong>23 <em>件</em></strong><i>机动车险 · 当前批次</i></article>
+            <article class="metric-card"><span>安全信号 <small>优先人工</small></span><strong class="metric-alert">02 <em>件</em></strong><i>不得自动降级</i></article>
+            <article class="metric-card"><span>待人工复核 <small>交接状态</small></span><strong id="metricReview">01 <em>件</em></strong><i>责任判断由理赔人员完成</i></article>
+            <article class="metric-card"><span>材料完整度 <small>合成基线</small></span><strong>76<em>%</em></strong><i>示例指标 · 待真实数据验证</i></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel watchlist-panel">
+              <div class="panel-header"><div><span class="panel-kicker">CASE WATCHLIST</span><h2>需要关注</h2></div><span class="status-pill">4 条演示记录</span></div>
+              <div class="watchlist-list">
+                <button class="watch-item" type="button" data-open-claim><span class="watch-code">FNOL-1203 <i>10:32</i></span><strong>首次报案资料缺少现场照片</strong><span class="watch-status">待补材料</span></button>
+                <button class="watch-item" type="button" data-open-claim><span class="watch-code">FNOL-1202 <i>10:18</i></span><strong>报案描述出现人伤信号</strong><span class="watch-status urgent">优先人工核查</span></button>
+                <button class="watch-item" type="button" data-open-claim><span class="watch-code">FNOL-1201 <i>09:52</i></span><strong>报警状态与附件待核对</strong><span class="watch-status">待统一记录</span></button>
+                <button class="watch-item" type="button" data-open-claim><span class="watch-code">FNOL-1198 <i>09:31</i></span><strong>复核意见尚未记录</strong><span class="watch-status">待交接</span></button>
+              </div>
+              <div class="current-case-strip"><div><span>当前演示案件</span><strong>CALDER-DEMO-1203 · 机动车辆保险</strong></div><span class="status-pill" id="caseStatus">待分流</span></div>
+            </article>
+
+            <article class="panel topology-panel">
+              <div class="panel-header"><div><span class="panel-kicker">PROCESS TOPOLOGY</span><h2>报案处理闭环</h2></div><span class="status-pill">可查看节点</span></div>
+              <div class="topology-grid" role="group" aria-label="六步报案处理流程">
+                <button class="topology-node selected" type="button" data-topology="0"><b>01</b><strong>报案录入</strong><small>经办人员</small></button>
+                <button class="topology-node" type="button" data-topology="1"><b>02</b><strong>规则筛查</strong><small>只读校验</small></button>
+                <button class="topology-node" type="button" data-topology="2"><b>03</b><strong>证据检索</strong><small>RAG 引用</small></button>
+                <button class="topology-node" type="button" data-topology="3"><b>04</b><strong>Harness</strong><small>限次执行</small></button>
+                <button class="topology-node" type="button" data-topology="4"><b>05</b><strong>人工复核</strong><small>不可跳过</small></button>
+                <button class="topology-node" type="button" data-topology="5"><b>06</b><strong>客户沟通</strong><small>草稿交接</small></button>
+              </div>
+              <div class="topology-detail"><span id="topologyDetailTitle">01 · 报案录入</span><p id="topologyDetailText">由经办人员录入基本信息、事故经过和已收材料。</p></div>
+              <button class="text-button" type="button" data-go-view="harness">查看 Harness 执行 →</button>
+            </article>
+          </div>
 
     <section class="workbench">
       <article class="panel">
@@ -102,6 +149,10 @@
               <h3>风险信号</h3>
               <ul class="plain-list" id="riskList"></ul>
             </div>
+            <div class="result-block" id="analysisEvidenceBlock" hidden>
+              <h3>知识依据</h3>
+              <div class="source-reference-list" id="analysisEvidence"></div>
+            </div>
             <div class="result-block message-card">
               <div class="message-header"><h3>客户沟通草稿</h3><button class="button" id="copyButton" type="button">复制</button></div>
               <p class="message-text" id="customerMessage"></p>
@@ -121,7 +172,97 @@
       </article>
     </section>
 
-    <section class="quote-section" id="quote" aria-labelledby="quoteTitle">
+        </section>
+
+        <section class="view-panel" id="view-rag" hidden>
+          <div class="module-card">
+            <div class="module-heading"><div><span class="panel-kicker">RAG / GROUNDED SEARCH</span><h2>报案知识检索</h2></div><span class="status-pill">合成知识片段</span></div>
+            <div class="search-row"><label class="visually-hidden" for="evidenceQuery">搜索知识片段</label><input id="evidenceQuery" type="search" placeholder="搜索材料、伤情或沟通口径"><button class="button primary" id="searchEvidence" type="button">检索</button></div>
+            <div class="knowledge-filter"><span>检索范围</span><span class="filter-chip active">车险首次报案</span><span class="filter-chip">受理流程</span><span class="filter-chip">客户沟通</span><span class="knowledge-count" id="knowledgeCount">3 条资料</span></div>
+            <div class="evidence-list" id="evidenceList">
+              <article class="evidence-card" data-source="FNOL-OPS-01" data-evidence="车险首次报案材料清单 行驶证 驾驶证 事故现场 车辆受损照片 材料缺失 初次受理">
+                <div class="evidence-meta"><span class="evidence-type">流程规范 · 合成</span><span>版本 DEMO-1.2 · 第 3 节</span></div>
+                <h3>车险首次报案材料清单</h3>
+                <p>初次受理时核对驾驶证、行驶证、事故现场和车辆受损材料。材料未齐时列出待补项，由经办人员联系报案人补充。</p>
+                <div class="evidence-source"><span>来源引用</span><code>FNOL-OPS-01 / §3</code><span>更新时间 · 演示数据</span></div>
+              </article>
+              <article class="evidence-card" data-source="FNOL-SAFE-02" data-evidence="人伤 火灾 爆炸 被困 急救 安全信号 优先人工 人工复核">
+                <div class="evidence-meta"><span class="evidence-type">安全流程 · 合成</span><span>版本 DEMO-1.0 · 第 2 节</span></div>
+                <h3>安全信号优先处置</h3>
+                <p>出现人员受伤、火灾、爆炸、被困或急救描述时，优先转人工确认安全与后续联络，不由系统判定责任或赔付。</p>
+                <div class="evidence-source"><span>来源引用</span><code>FNOL-SAFE-02 / §2</code><span>复核角色 · 理赔人员</span></div>
+              </article>
+              <article class="evidence-card" data-source="FNOL-COMMS-03" data-evidence="客户沟通 话术 中性 责任 赔付 补充材料 首次联系">
+                <div class="evidence-meta"><span class="evidence-type">沟通口径 · 合成</span><span>版本 DEMO-0.9 · 第 1 节</span></div>
+                <h3>首次联系沟通口径</h3>
+                <p>只说明已收到资料、需补充项目和预计后续联系，不承诺责任认定、理赔通过或赔付金额。</p>
+                <div class="evidence-source"><span>来源引用</span><code>FNOL-COMMS-03 / §1</code><span>状态 · 待正式制度替换</span></div>
+              </article>
+              <div class="empty-evidence" id="emptyEvidence" hidden>没有匹配的演示知识片段。</div>
+            </div>
+            <div class="module-footnote">命中片段、版本与来源同时展示。当前资料为合成演示内容，不能作为正式保险制度引用。</div>
+          </div>
+        </section>
+
+        <section class="view-panel" id="view-graph" hidden>
+          <div class="module-card">
+            <div class="module-heading"><div><span class="panel-kicker">WIKI / KNOWLEDGE GRAPH</span><h2>理赔知识关系</h2></div><span class="status-pill">来源可回溯</span></div>
+            <div class="graph-layout">
+              <div class="graph-canvas" role="group" aria-label="报案知识关系图">
+                <svg class="graph-lines" viewBox="0 0 600 360" aria-hidden="true"><line x1="300" y1="180" x2="115" y2="70"/><line x1="300" y1="180" x2="485" y2="70"/><line x1="300" y1="180" x2="115" y2="180"/><line x1="300" y1="180" x2="485" y2="180"/><line x1="300" y1="180" x2="115" y2="290"/><line x1="300" y1="180" x2="485" y2="290"/></svg>
+                <button class="graph-node center" type="button" data-entity="claim"><b>报案事件</b><small>FNOL Case</small></button>
+                <button class="graph-node north-west" type="button" data-entity="policy"><b>保单信息</b><small>Policy</small></button>
+                <button class="graph-node north-east" type="button" data-entity="docs"><b>案件材料</b><small>Documents</small></button>
+                <button class="graph-node west" type="button" data-entity="risk"><b>安全信号</b><small>Risk flags</small></button>
+                <button class="graph-node east" type="button" data-entity="queue"><b>处理队列</b><small>Routing</small></button>
+                <button class="graph-node south-west" type="button" data-entity="review"><b>复核记录</b><small>Human review</small></button>
+                <button class="graph-node south-east" type="button" data-entity="source"><b>知识来源</b><small>Evidence</small></button>
+              </div>
+              <aside class="entity-detail"><span class="panel-kicker">SELECTED ENTITY</span><h3 id="entityTitle">报案事件 · FNOL Case</h3><p id="entityDescription">案件主记录关联保单、材料、风险信号、建议队列与人工复核。演示环境不查询真实保单。</p><div class="entity-source"><span>关联来源</span><code id="entitySource">CASE-DEMO-1203</code></div><button class="button" type="button" data-go-view="rag">打开来源检索</button></aside>
+            </div>
+            <div class="graph-legend"><span><i class="legend-dot entity"></i>业务实体</span><span><i class="legend-dot link"></i>待核对关系</span><span>关系候选不触发业务动作</span></div>
+          </div>
+        </section>
+
+        <section class="view-panel" id="view-harness" hidden>
+          <div class="module-card">
+            <div class="module-heading"><div><span class="panel-kicker">AGENT RUNTIME / BOUNDED HARNESS</span><h2>Harness 运行记录</h2></div><span class="status-pill" id="runtimeMode">等待执行</span></div>
+            <div class="runtime-overview"><div><span>当前案件</span><strong>CALDER-DEMO-1203</strong></div><div><span>模型</span><strong id="runtimeModel">尚未调用</strong></div><div><span>输入 Token</span><strong id="runtimeInputTokens">—</strong></div><div><span>输出 Token</span><strong id="runtimeOutputTokens">—</strong></div><button class="button primary" type="button" data-run-harness>执行一次核对</button></div>
+            <div class="runtime-stage-list" id="runtimeSteps"></div>
+            <div class="runtime-evidence"><div class="panel-subheading"><h3>检索依据</h3><span>最多引用 3 条</span></div><div class="source-reference-list" id="runtimeEvidence"></div></div>
+            <div class="tool-grid">
+              <article class="tool-card"><span>TOOL 01</span><h3>输入校验</h3><p>字段、长度和材料枚举校验。</p><code>normalize_claim</code></article>
+              <article class="tool-card"><span>TOOL 02</span><h3>风险筛查</h3><p>只读检查缺项与安全信号。</p><code>rule_screen</code></article>
+              <article class="tool-card"><span>TOOL 03</span><h3>知识检索</h3><p>返回带来源和版本的有限片段。</p><code>retrieve_evidence</code></article>
+              <article class="tool-card"><span>MODEL 01</span><h3>本地模型</h3><p>最多一次调用，输出结构化草稿。</p><code>Ollama · local</code></article>
+              <article class="tool-card"><span>GATE 01</span><h3>输出护栏</h3><p>拦截不合规输出，安全规则优先。</p><code>guardrail_analysis</code></article>
+            </div>
+            <div class="runtime-boundary"><strong>人工闸门</strong><span>系统只生成分流建议与沟通草稿；保单责任、事故责任和赔付结论由理赔人员处理。</span></div>
+            <div class="runtime-empty" id="runtimeEmpty">尚无运行记录。执行核对后显示步骤状态，不在记录中保存报案原文。</div>
+          </div>
+        </section>
+
+        <section class="view-panel" id="view-review" hidden>
+          <div class="module-card">
+            <div class="module-heading"><div><span class="panel-kicker">HUMAN REVIEW / DECISION GATE</span><h2>人工复核队列</h2></div><span class="status-pill accent" id="reviewQueueStatus">1 项待处理</span></div>
+            <div class="review-queue-card"><div class="queue-priority"></div><div class="queue-main"><div class="queue-meta"><code>CALDER-DEMO-1203</code><span>机动车辆保险</span><span id="reviewQueueState">待分流</span></div><h3>首次报案材料分流建议</h3><p id="reviewQueueSummary">运行 Harness 后，分流建议将显示在这里，等待理赔人员核对。</p><div class="queue-owner"><span>复核角色</span><strong>理赔复核员</strong><span>必要核对 · 保单状态 / 事故材料 / 后续处理</span></div></div><button class="button primary" type="button" id="openReviewCase">打开案件</button></div>
+            <div class="review-checks"><h3>复核边界</h3><div><span>核对保单有效状态与险种</span><span class="status-pill">人工判断</span></div><div><span>核对事故信息与支持材料</span><span class="status-pill">人工判断</span></div><div><span>决定后续理赔处理</span><span class="status-pill">不由智能体执行</span></div></div>
+            <div class="module-footnote">当前队列为单条合成演示记录。点击案件后，在分流建议卡中完成复核确认。</div>
+          </div>
+        </section>
+
+        <section class="view-panel" id="view-rbac" hidden>
+          <div class="module-card">
+            <div class="module-heading"><div><span class="panel-kicker">SAAS / ROLE MATRIX</span><h2>组织与角色权限</h2></div><span class="status-pill">演示权限视图</span></div>
+            <div class="rbac-notice"><strong id="activeRoleSummary">季沈怡 · 组织管理员</strong><span>角色切换仅用于展示页面权限矩阵；本项目没有登录鉴权或真实数据权限。</span></div>
+            <div class="permission-table-wrap"><table class="permission-table"><thead><tr><th>功能</th><th>组织管理员</th><th>报案受理员</th><th>理赔复核员</th></tr></thead><tbody><tr><th>查看合成案件</th><td>可查看</td><td>可查看</td><td>可查看</td></tr><tr><th>填写报案与材料</th><td>可演示</td><td>可演示</td><td>只读查看</td></tr><tr><th>运行 Harness</th><td>可演示</td><td>可演示</td><td>可查看记录</td></tr><tr><th>确认复核状态</th><td>仅演示</td><td>不可操作</td><td>人工确认</td></tr><tr><th>决定责任或赔付</th><td>系统不提供</td><td>系统不提供</td><td>由保险业务系统处理</td></tr></tbody></table></div>
+            <div class="permission-cards"><article><span>组织边界</span><strong>卡尔德保险 / 演示空间</strong><small>租户隔离未实现</small></article><article><span>默认最小权限</span><strong>无业务写入工具</strong><small>此页面不连接真实系统</small></article><article><span>人工权限点</span><strong>复核确认不可跳过</strong><small>责任判断由授权人员处理</small></article></div>
+          </div>
+        </section>
+
+        <section class="view-panel" id="view-quote" hidden>
+        <section class="quote-section" id="quote" aria-labelledby="quoteTitle">
+
       <div class="quote-heading">
         <div><span class="section-kicker">COMMERCIAL ESTIMATE</span><h2 id="quoteTitle">项目报价与 ROI</h2></div>
         <span class="status-pill">教学测算 · 人民币</span>
@@ -192,11 +333,21 @@
       <div class="quote-footer"><span>示例参数可改；实际报价需以客户业务量、实测 Token 与签约价格复核。</span><button class="button" id="exportQuote" type="button">导出报价 CSV</button></div>
     </section>
 
-    <footer class="footer">
-      <span>演示数据 · 案件建议由理赔人员复核</span>
-      <span>不判断保障责任、责任比例或赔付金额</span>
-    </footer>
-  </main>
+        </section>
+
+        <section class="view-panel" id="view-notes" hidden>
+          <div class="module-card">
+            <div class="module-heading"><div><span class="panel-kicker">ENGINEERING NOTES / PROJECT SCOPE</span><h2>系统架构与边界</h2></div><span class="status-pill">课堂 MVP</span></div>
+            <div class="architecture-flow"><span>报案录入</span><i>→</i><span>本地输入校验</span><i>→</i><span>规则工具</span><i>→</i><span>RAG 检索</span><i>→</i><span>Ollama</span><i>→</i><span>结果护栏</span><i>→</i><span>人工复核</span></div>
+            <div class="notes-grid"><article><span>运行方式</span><h3>本机 Harness</h3><p>Python 服务只绑定本机回环地址；模型只调用本地 Ollama。GitHub Pages 展示规则演示，不接收案件请求。</p></article><article><span>可追溯</span><h3>证据与步骤分开记录</h3><p>本地关键词检索最多引用 3 条合成片段；Harness 记录步骤状态，不记录报案原文或模型原始输出。</p></article><article><span>业务边界</span><h3>材料整理与分流建议</h3><p>不查询保单、不判断保障责任、事故责任、欺诈或赔付金额。所有建议由理赔人员复核。</p></article></div>
+            <div class="notes-table-wrap"><table class="permission-table"><thead><tr><th>组件</th><th>职责</th><th>状态</th></tr></thead><tbody><tr><th>输入校验</th><td>字段、长度和材料名称检查</td><td>本地规则</td></tr><tr><th>规则筛查</th><td>缺项与安全信号标记</td><td>本地工具</td></tr><tr><th>知识检索</th><td>关键词匹配、版本和来源引用</td><td>合成资料</td></tr><tr><th>模型运行</th><td>结构化摘要与沟通草稿</td><td>本机 Ollama</td></tr><tr><th>结果处理</th><td>护栏校验、规则合并、人工闸门</td><td>本地 Harness</td></tr></tbody></table></div>
+          </div>
+        </section>
+
+        <footer class="footer"><span>合成演示数据 · 不连接保险业务系统</span><span>分流建议需人工复核 · 不构成责任或赔付结论</span></footer>
+      </main>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./pricing.js" defer></script>

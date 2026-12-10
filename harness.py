@@ -1,6 +1,6 @@
 """Bounded FNOL agent harness. The caller supplies only local, allowlisted tools."""
 
-from typing import Callable
+from typing import Callable, Optional
 
 
 class FnolHarness:
@@ -11,19 +11,23 @@ class FnolHarness:
         screen: Callable,
         generate: Callable,
         guardrail: Callable,
+        retrieve: Optional[Callable] = None,
     ) -> None:
         self.screen = screen
         self.generate = generate
         self.guardrail = guardrail
+        self.retrieve = retrieve or (lambda _claim, _rules: [])
 
     def run(self, claim: dict) -> dict:
         # Claim text and model output never enter the trace.
         trace = [{"step": "input", "status": "done"}]
         rules = self.screen(claim)
         trace.append({"step": "screen", "status": "done"})
+        evidence = self.retrieve(claim, rules)
+        trace.append({"step": "retrieve", "status": "done"})
 
         try:
-            candidate, usage = self.generate(claim, rules)
+            candidate, usage = self.generate(claim, rules, evidence)
         except (RuntimeError, ValueError):
             # A failed model cannot bypass deterministic screening.
             analysis = self.guardrail({}, claim, rules)
@@ -45,4 +49,4 @@ class FnolHarness:
             {"step": "guardrail", "status": "done"},
             {"step": "review", "status": "pending"},
         ))
-        return {"analysis": analysis, "usage": usage, "mode": mode, "trace": trace}
+        return {"analysis": analysis, "usage": usage, "mode": mode, "trace": trace, "evidence": evidence}

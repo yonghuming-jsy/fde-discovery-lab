@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from harness import FnolHarness
+from knowledge import retrieve_evidence
 
 
 ROOT = Path(__file__).resolve().parent
@@ -198,12 +199,12 @@ def _contains_claim_decision(text: str) -> bool:
     return bool(re.search(r"(?:已|将|已经)(?:赔付|理赔|通过|批准|拒赔|拒绝)|(?:赔付|赔偿)(?:金额|\d)|(?:属于|不属于).{0,8}(?:保障|承保)", text))
 
 
-def call_ollama(claim: dict, rules: dict) -> tuple[dict, Optional[dict]]:
+def call_ollama(claim: dict, rules: dict, evidence: Optional[list[dict]] = None) -> tuple[dict, Optional[dict]]:
     system = (
         "你是卡尔德保险首次报案（FNOL）材料整理助手。仅负责提炼客户已提供的信息、识别缺项和安全信号、建议内部材料队列、起草中性沟通文本。"
         "不得判断保单是否有效、保障责任、事故责任比例、欺诈、赔付金额或是否通过/拒赔；不得补造事实。"
         "出现人身伤害、火灾、爆炸、被困或急救描述时必须将 urgency 设为紧急，recommended_queue 设为紧急人工复核。"
-        "有必填信息或材料缺失时，建议补齐材料；已知事实与推断必须分开。沟通文本不得承诺责任认定或赔付。只返回符合 JSON Schema 的中文字段。"
+        "有必填信息或材料缺失时，建议补齐材料；已知事实与推断必须分开。只可使用提供的知识片段作为流程参考，不得将演示片段说成真实保险条款。沟通文本不得承诺责任认定或赔付。只返回符合 JSON Schema 的中文字段。"
     )
     user_payload = {
         "claim": claim,
@@ -212,6 +213,10 @@ def call_ollama(claim: dict, rules: dict) -> tuple[dict, Optional[dict]]:
             "risk_signals": rules["risk_signals"],
             "urgent": rules["urgent"],
         },
+        "knowledge_evidence": [
+            {key: item[key] for key in ("source_id", "title", "version", "section", "excerpt")}
+            for item in (evidence or [])[:3]
+        ],
     }
     body = json.dumps(
         {
@@ -417,7 +422,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(429, {"error": "model is busy"})
             return
         try:
-            run = FnolHarness(rule_screen, call_ollama, guardrail_analysis).run(claim)
+            run = FnolHarness(rule_screen, call_ollama, guardrail_analysis, retrieve_evidence).run(claim)
         finally:
             MODEL_SLOTS.release()
         self.send_json(200, {"model": OLLAMA_MODEL if run["mode"] == "ollama" else "", **run})
