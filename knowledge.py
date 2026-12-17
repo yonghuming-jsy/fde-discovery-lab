@@ -1,5 +1,7 @@
 """Small, local-only synthetic knowledge base for the FNOL demonstration."""
 
+import re
+
 KNOWLEDGE_BASE = (
     {
         "source_id": "FNOL-OPS-01",
@@ -30,11 +32,18 @@ KNOWLEDGE_BASE = (
 
 def retrieve_evidence(claim: dict, rules: dict, limit: int = 3) -> list[dict]:
     """Return a bounded set of keyword-ranked demo sources, without logging claim text."""
+    description = re.sub(
+        r"无人受伤|未受伤|没有(?:人(?:员)?|任何人)?受伤|无(?:人员)?伤亡|未造成(?:人员)?伤亡|未(?:发生)?(?:起火|火灾|爆炸|被困)|无需急救",
+        "",
+        claim.get("description", ""),
+    )
+    injury = "" if claim.get("injury") == "无人受伤" else claim.get("injury", "")
+    police = "" if claim.get("police") == "未报警" else claim.get("police", "")
     searchable = " ".join(
         [
-            claim.get("description", ""),
-            claim.get("injury", ""),
-            claim.get("police", ""),
+            description,
+            injury,
+            police,
             " ".join(claim.get("documents", [])),
             " ".join(rules.get("missing_items", [])),
             " ".join(rules.get("risk_signals", [])),
@@ -45,6 +54,8 @@ def retrieve_evidence(claim: dict, rules: dict, limit: int = 3) -> list[dict]:
         score = sum(1 for keyword in item["keywords"] if keyword in searchable)
         ranked.append((score, -position, item))
     ranked.sort(reverse=True, key=lambda row: (row[0], row[1]))
+    if not ranked or ranked[0][0] == 0:
+        return []
     selected = [row[2] for row in ranked[: max(1, min(int(limit), 3))]]
     return [
         {key: item[key] for key in ("source_id", "title", "version", "section", "excerpt")}

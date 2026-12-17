@@ -7,7 +7,7 @@
 ## 演示
 
 - 公网页面：[卡尔德保险理赔服务台](https://yonghuming-jsy.github.io/fde-discovery-lab/)
-- 演示数据为虚构样例。GitHub Pages 使用规则演示模式；本地 Ollama 模型需在本机启动项目服务。
+- 演示数据为虚构样例。公网页面使用规则演示模式；本地 Ollama 模型需在本机启动项目服务。
 - 页面下方“项目报价与 ROI”可调整 Token、业务量、算力、实施、运维和收益参数，并导出三档报价 CSV。测算口径见 [docs/quote-method.md](docs/quote-method.md)。
 
 ## 本地运行
@@ -21,6 +21,7 @@ python3 server.py
 
 运行 `ollama pull` 前先打开 Ollama 应用；若服务没有启动，可在另一个终端运行 `ollama serve`。
 浏览器打开 `http://127.0.0.1:8000`。如需使用其他模型，可设置 `OLLAMA_MODEL`；服务地址和超时可分别通过 `OLLAMA_BASE_URL`、`OLLAMA_TIMEOUT` 配置。`OLLAMA_BASE_URL` 仅接受本机 HTTP 地址及端口。
+本机服务会对 JS、CSS 和图标资源启用 gzip 与一小时可重新验证缓存。公网部署的压缩和缓存行为由托管平台决定。
 
 ## 处理流程
 
@@ -32,6 +33,18 @@ python3 server.py
 6. **企业报价**：按本地部署或外部 API 的假设计算 Token 用量、模型费、首年与续年报价、超量单价及 ROI。本地模型返回实测 Token 时可一键带入。
 
 业务假设、参与角色和验收指标见 [docs/business-scenario.md](docs/business-scenario.md)；系统结构和接口见 [docs/architecture.md](docs/architecture.md)。
+
+## 课程三任务交付物
+
+- [业务挖掘报告](docs/01-业务挖掘报告.md)，列明业务问题、角色、MVP、价值假设和调研缺口。
+- [现场调研与原型测试报告](docs/02-现场调研报告.md)，整理 2026-12-10 同学互测结果和迭代处理，并说明尚未开展保险一线访谈。
+- [智能体系统技术方案](docs/03-智能体系统技术方案.md)，说明本地模型、Harness、RAG、规则护栏、人工复核和部署边界。
+- [Ollama 本地模型调用记录](docs/model-smoke-test.md)，保留一次成功调用的 Token 证据，并说明双场景复跑条件和当前待补结果。
+- [自测执行清单](docs/self-test-execution-plan.md)，列出 S1-1 至 S8-2 的操作步骤和截图要求，供本人真实测试后填写报告。
+
+自测执行清单不是自测报告。课程要求的自测 Word 报告、每项原始截图、实际结果和签名，以及互测报告中缺少的截图和被测人确认，仍需按真实操作补齐。
+
+课程评价参考指出本项目三项交付物此前只查到 1 项。以上报告补充剩余证据并保留事实边界。现场互测不能替代保险岗位调研，真实业务访谈和脱敏样本验证仍待完成。
 
 ## 数据与处理边界
 
@@ -48,6 +61,21 @@ python3 server.py
 - 使用默认样例：应列出缺失的事故照片和车辆受损照片，建议进入材料补充队列。
 - 将人员伤情设为“有人受伤”：应优先路由到紧急人工复核。
 - 补齐材料并清除风险信息：应进入车险初审队列。
+- 点击 FNOL-1202：当前案件编号、报案字段和伤情应切换到有人受伤的合成案例。
+- 清空报案表单后开始分流：应提示并标记缺失字段，不生成分流建议，也不调用模型。
+- 切换到报案受理员：仍可录入和运行分流，但不能记录人工复核。切换到理赔复核员后，字段只读，满足复核条件时可记录复核。
+- RAG 搜索无关词：应提示无匹配资料。安全信号的否定描述（例如“无人受伤”）不应命中人伤知识片段。
+- 角色限制只用于页面演示。浏览器端的禁用状态不能替代登录鉴权、后端授权或租户隔离。
+
+运行自动化测试：
+
+```bash
+node tests/pricing.test.js
+python3 -m unittest discover -s tests -v
+python3 scripts/smoke_test_model.py --runs 2
+```
+
+本地模型烟雾测试要求 Ollama 正在运行且配置模型已下载。它交替使用两个合成案件并记录摘要、模型状态和耗时。自动化逻辑测试不依赖 Ollama。课程自测报告仍须由本人实际操作、截图并签字。
 
 ## 目录
 
@@ -61,10 +89,17 @@ knowledge.py           合成 RAG 知识库与受限关键词检索
 server.py              本机 HTTP 服务、规则筛查、Ollama 调用与输出校验
 tests/test_security.py 本地接口安全边界测试
 tests/test_harness.py  Harness 安全回退与人工闸门测试
+tests/test_knowledge.py 合成知识检索与无关内容测试
 tests/pricing.test.js  报价公式和情景测试
+scripts/smoke_test_model.py 本地 Ollama 真实调用烟雾测试
+docs/self-test-execution-plan.md 本人自测步骤和证据截图清单
 docs/architecture.md   系统结构、数据流和边界
 docs/business-scenario.md 业务范围、角色、待验证假设和指标
 docs/quote-method.md    报价公式与默认假设
+docs/01-业务挖掘报告.md  课程任务一，业务问题、角色与价值假设
+docs/02-现场调研报告.md  课程任务二，同学互测证据与调研限制
+docs/03-智能体系统技术方案.md 课程任务三，架构、模型和安全边界
+docs/model-smoke-test.md 本地 Ollama 真实调用记录
 LICENSE                MIT License
 ```
 

@@ -14,6 +14,36 @@
       description: "低速追尾，前车尾部和本车前保险杠有可见损伤。双方已交换联系方式，现场未拍摄全景照片，尚未联系维修点。",
       documents: ["保单资料", "行驶证信息"]
     };
+    const DEMO_CASES = {
+      "FNOL-1203": { title: "CALDER-DEMO-1203 · 机动车辆保险", status: "待补材料", claim: DEMO_CLAIM },
+      "FNOL-1202": {
+        title: "CALDER-DEMO-1202 · 机动车辆保险", status: "优先人工核查",
+        claim: {
+          claimant: "演示客户乙", policyNumber: "CALDER-DEMO-2026-002", lossDate: "2026-12-03",
+          location: "上海市浦东新区（演示）", injury: "有人受伤", police: "已报警",
+          description: "路口碰撞后，乘客表示腿部疼痛，已拨打 120 并等待救护。",
+          documents: ["保单资料", "行驶证信息"]
+        }
+      },
+      "FNOL-1201": {
+        title: "CALDER-DEMO-1201 · 机动车辆保险", status: "待统一记录",
+        claim: {
+          claimant: "演示客户丙", policyNumber: "CALDER-DEMO-2026-003", lossDate: "2026-12-03",
+          location: "上海市徐汇区（演示）", injury: "无人受伤", police: "已报警",
+          description: "夜间道路剐蹭，双方已报警，事故照片与现场情况待核对。",
+          documents: ["保单资料", "驾驶证信息", "行驶证信息"]
+        }
+      },
+      "FNOL-1198": {
+        title: "CALDER-DEMO-1198 · 机动车辆保险", status: "待交接",
+        claim: {
+          claimant: "演示客户丁", policyNumber: "CALDER-DEMO-2026-004", lossDate: "2026-12-02",
+          location: "上海市闵行区（演示）", injury: "无人受伤", police: "未报警",
+          description: "停车场内低速刮擦，双方已交换联系方式，车辆受损情况待核实。",
+          documents: ["保单资料", "驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片"]
+        }
+      }
+    };
     const EMPTY_CLAIM = {
       claimant: "", policyNumber: "", lossDate: "", location: "", injury: "待确认", police: "待确认", description: "", documents: []
     };
@@ -80,7 +110,7 @@
       }
       return { claim: clone(DEMO_CLAIM), analysis: null, mode: "", model: "", trace: null, evidence: [], reviewed: false };
     }
-    let state = loadState();
+    let state = { ...loadState(), activeCaseId: "FNOL-1203", isCleared: false };
     let toastTimer;
     let lastMeasured = null;
     const QUOTE_FIELDS = {
@@ -134,13 +164,17 @@
       $("knowledgeCount").textContent = `${visible} 条资料`;
     }
     function retrieveDemoEvidence(claim, rules) {
-      const searchable = [claim.description, claim.injury, claim.police, ...(claim.documents || []), ...(rules.missing_items || []), ...(rules.risk_signals || [])].join(" ");
+      const description = claim.description.replace(/无人受伤|未受伤|没有(?:人(?:员)?|任何人)?受伤|无(?:人员)?伤亡|未造成(?:人员)?伤亡|未(?:发生)?(?:起火|火灾|爆炸|被困)|无需急救/g, "");
+      const injury = claim.injury === "无人受伤" ? "" : claim.injury;
+      const police = claim.police === "未报警" ? "" : claim.police;
+      const searchable = [description, injury, police, ...(claim.documents || []), ...(rules.missing_items || []), ...(rules.risk_signals || [])].join(" ");
       return EVIDENCE_ITEMS.map((item, index) => ({
         item,
         score: item.keywords.reduce((total, keyword) => total + (searchable.includes(keyword) ? 1 : 0), 0),
         order: index
       }))
         .sort((a, b) => b.score - a.score || a.order - b.order)
+        .filter((entry) => entry.score > 0)
         .slice(0, 3)
         .map(({ item }) => ({ source_id: item.source_id, title: item.title, version: item.version, section: item.section, excerpt: item.excerpt }));
     }
@@ -178,6 +212,8 @@
     }
     function renderReviewQueue() {
       const pending = state.reviewed ? 0 : 1;
+      const caseNumber = state.activeCaseId.slice("FNOL-".length);
+      $("reviewQueueCaseId").textContent = `CALDER-DEMO-${caseNumber}`;
       $("reviewCount").textContent = String(pending);
       $("metricReview").textContent = `${String(pending).padStart(2, "0")} 件`;
       $("reviewQueueStatus").textContent = pending ? "1 项待处理" : "已完成复核";
@@ -191,6 +227,7 @@
     }
     function renderHarnessPanel() {
       const hasRun = Array.isArray(state.trace);
+      $("runtimeCaseId").textContent = `CALDER-DEMO-${state.activeCaseId.slice("FNOL-".length)}`;
       $("runtimeMode").textContent = !hasRun ? "等待执行" : state.mode === "ollama" ? "Ollama 已运行" : "规则演示";
       $("runtimeModel").textContent = state.mode === "ollama" ? (state.model || "本地模型") : hasRun ? "未调用 · 规则模式" : "尚未调用";
       $("runtimeInputTokens").textContent = lastMeasured ? number(lastMeasured.input_tokens) : "—";
@@ -238,6 +275,89 @@
         input.checked = state.claim.documents.includes(input.value);
       });
     }
+    function clearRequiredFeedback() {
+      $("formFeedback").hidden = true;
+      $("formFeedback").textContent = "";
+      REQUIRED_FIELDS.forEach(([key]) => $(key).removeAttribute("aria-invalid"));
+    }
+    function validateRequiredFields(claim, focusError = true) {
+      const missing = REQUIRED_FIELDS.filter(([key]) => !claim[key]);
+      REQUIRED_FIELDS.forEach(([key]) => $(key).removeAttribute("aria-invalid"));
+      if (!missing.length) {
+        clearRequiredFeedback();
+        return true;
+      }
+      missing.forEach(([key]) => $(key).setAttribute("aria-invalid", "true"));
+      $("formFeedback").textContent = `请先补齐必填信息：${missing.map(([, label]) => label).join("、")}`;
+      $("formFeedback").hidden = false;
+      if (focusError) {
+        $(missing[0][0]).focus();
+        toast("必填信息未完成，暂不能开始分流");
+      }
+      return false;
+    }
+    function selectedRole() { return $("roleSelect").value; }
+    function roleCapabilities() {
+      const role = selectedRole();
+      return {
+        canEdit: role !== "理赔复核员",
+        canRun: role !== "理赔复核员",
+        canReview: role !== "报案受理员"
+      };
+    }
+    function applyRolePermissions() {
+      const capabilities = roleCapabilities();
+      document.querySelectorAll("#claimForm input, #claimForm select, #claimForm textarea").forEach((control) => {
+        control.disabled = !capabilities.canEdit;
+      });
+      $("sampleButton").disabled = !capabilities.canEdit;
+      $("clearButton").disabled = !capabilities.canEdit;
+      $("formAnalyzeButton").disabled = !capabilities.canRun || $("formAnalyzeButton").dataset.running === "true";
+      document.querySelectorAll("[data-run-harness]").forEach((button) => { button.disabled = !capabilities.canRun; });
+      $("reviewConfirm").disabled = !capabilities.canReview || !state.analysis || state.reviewed;
+      $("recordReviewButton").disabled = !capabilities.canReview || !state.analysis || !$("reviewConfirm").checked || state.reviewed;
+      const roleLabel = $("roleSelect").selectedOptions[0].textContent;
+      $("activeRoleSummary").textContent = `${roleLabel}（演示身份）`;
+      $("roleCapabilitySummary").textContent = capabilities.canEdit && capabilities.canReview
+        ? "可录入、运行分流并确认演示复核。"
+        : capabilities.canEdit
+          ? "可录入和运行分流；不能确认演示复核。"
+          : "可查看案件和确认演示复核；报案字段为只读。";
+    }
+    function renderCurrentCase() {
+      const item = DEMO_CASES[state.activeCaseId] || DEMO_CASES["FNOL-1203"];
+      $("currentCaseId").textContent = state.activeCaseId;
+      $("currentCaseTitle").textContent = item.title;
+      document.querySelectorAll("[data-case-id]").forEach((button) => {
+        const active = button.dataset.caseId === state.activeCaseId;
+        button.classList.toggle("selected", active);
+        if (active) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+      });
+    }
+    function loadWatchCase(caseId) {
+      const item = DEMO_CASES[caseId];
+      if (!item) return;
+      state.activeCaseId = caseId;
+      state.isCleared = false;
+      state.claim = clone(item.claim);
+      state.analysis = null;
+      state.mode = "";
+      state.model = "";
+      state.trace = null;
+      state.evidence = [];
+      state.reviewed = false;
+      lastMeasured = null;
+      renderMeasured();
+      renderCurrentCase();
+      renderForm();
+      clearRequiredFeedback();
+      saveState();
+      renderAnalysis();
+      setView("dashboard");
+      window.setTimeout(() => $("claimForm").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+      toast(`已打开演示案件 ${caseId}`);
+    }
     function readForm() {
       const claim = {};
       ["claimant", "policyNumber", "lossDate", "location", "injury", "police", "description"].forEach((key) => {
@@ -251,7 +371,8 @@
     function updateSummary() {
       if (state.reviewed) $("caseStatus").textContent = "已记录复核";
       else if (state.analysis) $("caseStatus").textContent = "待人工复核";
-      else $("caseStatus").textContent = "待分流";
+      else if (state.isCleared) $("caseStatus").textContent = "待填写必填信息";
+      else $("caseStatus").textContent = (DEMO_CASES[state.activeCaseId] || DEMO_CASES["FNOL-1203"]).status;
     }
     function updateWorkflow() {
       const current = state.reviewed ? 3 : state.analysis ? 2 : 0;
@@ -289,6 +410,7 @@
         updateWorkflow();
         renderReviewQueue();
         renderHarnessPanel();
+        applyRolePermissions();
         return;
       }
       $("modeBadge").textContent = state.mode === "ollama" ? `Ollama · ${state.model || "本地模型"}` : "规则演示";
@@ -322,6 +444,7 @@
       renderReviewQueue();
       renderHarnessPanel();
       renderEvidenceReferences("analysisEvidence", state.evidence || []);
+      applyRolePermissions();
     }
     function assessRules(claim) {
       const missing = REQUIRED_FIELDS.filter(([key]) => !claim[key]).map(([, label]) => label);
@@ -383,9 +506,17 @@
     }
     async function refreshModelStatus() {
       const status = $("modelStatus");
+      const deploymentMode = $("deploymentMode");
+      const runtimeNotice = $("runtimeNotice");
+      const setRuntimeNotice = (label, message, online = false) => {
+        deploymentMode.textContent = label;
+        deploymentMode.classList.toggle("online", online);
+        runtimeNotice.textContent = message;
+      };
       if (!CAN_CALL_LOCAL_API) {
         status.classList.remove("online");
         status.lastElementChild.textContent = "规则演示模式";
+        setRuntimeNotice("静态规则演示", "当前页面不连接本机模型或理赔系统");
         return;
       }
       try {
@@ -394,18 +525,26 @@
         if (response.ok && data.available) {
           status.classList.add("online");
           status.lastElementChild.textContent = `Ollama · ${data.model}`;
+          setRuntimeNotice("本机 Ollama 已连接", `本机模型 ${data.model} 可用；案件仅在本机处理`, true);
           return;
         }
       } catch (_) {}
       status.classList.remove("online");
       status.lastElementChild.textContent = "规则演示模式";
+      setRuntimeNotice("本地规则回退", "Ollama 不可用，分流会使用规则结果");
     }
     async function runAnalysis(event) {
       if (event) event.preventDefault();
+      if (!roleCapabilities().canRun) {
+        toast("当前演示身份只能查看案件和处理人工复核");
+        return false;
+      }
       const claim = readForm();
+      if (!validateRequiredFields(claim)) return false;
       const ruleResult = assessRules(claim);
       state.evidence = retrieveDemoEvidence(claim, ruleResult);
       const button = $("formAnalyzeButton");
+      button.dataset.running = "true";
       button.disabled = true;
       button.textContent = "处理中…";
       let result = ruleResult;
@@ -442,11 +581,15 @@
       state.reviewed = false;
       saveState();
       renderAnalysis();
-      button.disabled = false;
       button.textContent = "开始分流";
+      button.dataset.running = "false";
+      applyRolePermissions();
       toast(state.mode === "ollama" ? "分流建议已生成" : "已生成规则演示结果");
+      return true;
     }
     function loadSample() {
+      state.activeCaseId = "FNOL-1203";
+      state.isCleared = false;
       state.claim = clone(DEMO_CLAIM);
       state.analysis = null;
       state.mode = "";
@@ -456,12 +599,15 @@
       state.reviewed = false;
       lastMeasured = null;
       renderMeasured();
+      renderCurrentCase();
       renderForm();
+      clearRequiredFeedback();
       saveState();
       renderAnalysis();
       toast("已载入演示案件");
     }
     function clearClaim() {
+      state.isCleared = true;
       state.claim = clone(EMPTY_CLAIM);
       state.analysis = null;
       state.mode = "";
@@ -471,15 +617,17 @@
       state.reviewed = false;
       lastMeasured = null;
       renderMeasured();
+      clearRequiredFeedback();
       renderForm();
       saveState();
       renderAnalysis();
+      toast("表单已清空，请补齐必填信息后再开始分流");
     }
     function exportRecord() {
       const c = state.claim;
       const lines = [
         "# 卡尔德保险首次报案分流记录", "",
-        `案件编号：CALDER-DEMO-1203`, `项目成员：季沈怡`, `处理模式：${state.mode === "ollama" ? `Ollama ${state.model}` : "规则演示"}`, "",
+        `案件编号：CALDER-DEMO-${state.activeCaseId.slice("FNOL-".length)}`, `项目成员：季沈怡`, `处理模式：${state.mode === "ollama" ? `Ollama ${state.model}` : "规则演示"}`, "",
         "## 报案信息", `- 报案人：${c.claimant || "未填写"}`, `- 保单号：${c.policyNumber || "未填写"}`,
         `- 出险日期：${c.lossDate || "未填写"}`, `- 地点：${c.location || "未填写"}`, `- 人员伤情：${c.injury || "未填写"}`,
         `- 报警情况：${c.police || "未填写"}`, `- 事故经过：${c.description || "未填写"}`, `- 已收材料：${c.documents.join("、") || "无"}`, ""
@@ -521,14 +669,19 @@
       toast("已复制沟通草稿");
     }
     function recordReview() {
-      if (!state.analysis || !$("reviewConfirm").checked) return;
+      if (!roleCapabilities().canReview || !state.analysis || !$("reviewConfirm").checked) return;
       state.reviewed = true;
       saveState();
       renderAnalysis();
       toast("已记录人工复核");
     }
     function handleClaimEdit() {
-      readForm();
+      const claim = readForm();
+      if (REQUIRED_FIELDS.every(([key]) => claim[key])) {
+        state.isCleared = false;
+        updateSummary();
+      }
+      if (!$("formFeedback").hidden) validateRequiredFields(state.claim, false);
       if (state.analysis) {
         state.analysis = null;
         state.mode = "";
@@ -629,7 +782,7 @@
     }));
     document.querySelectorAll(".graph-node[data-entity]").forEach((button) => button.addEventListener("click", () => renderGraphEntity(button.dataset.entity)));
     $("roleSelect").addEventListener("change", () => {
-      $("activeRoleSummary").textContent = `${$("roleSelect").selectedOptions[0].textContent}（演示）`;
+      applyRolePermissions();
       toast("已切换演示身份");
     });
     $("searchEvidence").addEventListener("click", renderRagSearch);
@@ -641,20 +794,16 @@
       $("evidenceQuery").value = queries[chip.textContent.trim()] ?? "";
       renderRagSearch();
     }));
-    document.querySelectorAll("[data-open-claim]").forEach((button) => button.addEventListener("click", () => {
-      setView("dashboard");
-      window.setTimeout(() => $("claimForm").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
-    }));
+    document.querySelectorAll("[data-case-id]").forEach((button) => button.addEventListener("click", () => loadWatchCase(button.dataset.caseId)));
     $("openReviewCase").addEventListener("click", openReviewCase);
     document.querySelectorAll("[data-run-harness]").forEach((button) => button.addEventListener("click", async () => {
-      await runAnalysis();
-      setView("harness");
+      if (await runAnalysis()) setView("harness");
     }));
     $("sampleButton").addEventListener("click", loadSample);
     $("clearButton").addEventListener("click", clearClaim);
     $("exportButton").addEventListener("click", exportRecord);
     $("copyButton").addEventListener("click", copyMessage);
-    $("reviewConfirm").addEventListener("change", () => { $("recordReviewButton").disabled = !$("reviewConfirm").checked || state.reviewed; });
+    $("reviewConfirm").addEventListener("change", applyRolePermissions);
     $("recordReviewButton").addEventListener("click", recordReview);
     for (const id of Object.values(QUOTE_FIELDS)) {
       $(id).addEventListener("input", renderQuote);
@@ -671,11 +820,12 @@
     window.addEventListener("popstate", () => setView(location.hash.slice(1), false));
     window.addEventListener("hashchange", () => setView(location.hash.slice(1), false));
     renderForm();
+    renderCurrentCase();
     renderAnalysis();
     renderQuote();
     renderRagSearch();
     renderGraphEntity("claim");
-    $("activeRoleSummary").textContent = $("roleSelect").selectedOptions[0].textContent;
+    applyRolePermissions();
     setView(location.hash.replace(/^#/, "") === "quote" ? "quote" : location.hash.replace(/^#/, "") || "dashboard", false);
     refreshModelStatus();
   })();

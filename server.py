@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import gzip
+import io
 import os
 import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -327,8 +329,33 @@ class Handler(SimpleHTTPRequestHandler):
         # Claim contents and query strings are deliberately not written to logs.
         return
 
+    def send_head(self):
+        route = urlsplit(self.path).path
+        compressible = {"/app.css", "/app.js", "/pricing.js", "/favicon.svg"}
+        accepts_gzip = "gzip" in self.headers.get("Accept-Encoding", "").lower()
+        if route not in compressible or not accepts_gzip:
+            return super().send_head()
+
+        path = self.translate_path(self.path)
+        if not os.path.isfile(path):
+            return super().send_head()
+        with open(path, "rb") as source:
+            compressed = gzip.compress(source.read(), mtime=0)
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(compressed)))
+        self.send_header("Last-Modified", self.date_time_string(os.path.getmtime(path)))
+        self.end_headers()
+        return io.BytesIO(compressed)
+
     def end_headers(self) -> None:
-        self.send_header("Cache-Control", "no-store")
+        route = urlsplit(self.path).path
+        if route in {"/app.css", "/app.js", "/pricing.js", "/favicon.svg"}:
+            self.send_header("Cache-Control", "public, max-age=3600, must-revalidate")
+        else:
+            self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
@@ -372,7 +399,7 @@ class Handler(SimpleHTTPRequestHandler):
             available, _models = check_ollama()
             self.send_json(200, {"service": "ready", "available": available, "model": OLLAMA_MODEL, "mode": "ollama" if available else "rules"})
             return
-        if route in {"/", "/index.html", "/app.css", "/app.js", "/pricing.js"}:
+        if route in {"/", "/index.html", "/app.css", "/app.js", "/pricing.js", "/favicon.svg"}:
             self.path = "/index.html" if route == "/" else route
             super().do_GET()
             return
@@ -385,7 +412,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         route = urlsplit(self.path).path
-        if route in {"/", "/index.html", "/app.css", "/app.js", "/pricing.js"}:
+        if route in {"/", "/index.html", "/app.css", "/app.js", "/pricing.js", "/favicon.svg"}:
             self.path = "/index.html" if route == "/" else route
             super().do_HEAD()
             return
@@ -416,6 +443,11 @@ class Handler(SimpleHTTPRequestHandler):
             claim = normalize_claim(raw.get("claim") if isinstance(raw, dict) else None)
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
             self.send_json(400, {"error": str(exc)[:160]})
+            return
+
+        missing_required = [label for key, label in REQUIRED_FIELDS if not claim[key]]
+        if missing_required:
+            self.send_json(400, {"error": "required fields are missing", "fields": missing_required})
             return
 
         if not MODEL_SLOTS.acquire(blocking=False):

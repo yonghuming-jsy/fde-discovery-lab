@@ -1,6 +1,7 @@
 """Security boundaries of the local FNOL server."""
 
 import http.client
+import gzip
 import io
 import json
 import threading
@@ -34,8 +35,15 @@ class LocalServerSecurityTests(unittest.TestCase):
         connection.close()
         return result
 
-    def claim_request(self, headers=None):
-        body = json.dumps({"claim": {"claimant": "演示客户"}}).encode("utf-8")
+    def claim_request(self, headers=None, claim=None):
+        sample = {
+            "claimant": "演示客户", "policyNumber": "DEMO-001", "lossDate": "2026-12-03",
+            "location": "演示地点", "injury": "无人受伤", "police": "未报警",
+            "description": "低速追尾，没有人员受伤。", "documents": [
+                "驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片"
+            ],
+        }
+        body = json.dumps({"claim": sample if claim is None else claim}).encode("utf-8")
         trusted = {
             "Origin": f"http://127.0.0.1:{self.port}",
             "Content-Type": "application/json",
@@ -49,14 +57,24 @@ class LocalServerSecurityTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"./app.js", html)
         self.assertIn(b"./app.css", html)
+        self.assertIn(b"./favicon.svg", html)
         self.assertIn(b'http-equiv="Content-Security-Policy"', html)
         self.assertEqual(headers["X-Frame-Options"], "DENY")
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
         self.assertNotIn("unsafe-inline", headers["Content-Security-Policy"])
-        for path in ("/app.js", "/app.css", "/pricing.js"):
-            self.assertEqual(self.request("GET", path)[0], 200)
+        for path in ("/app.js", "/app.css", "/pricing.js", "/favicon.svg"):
+            asset_status, asset_headers, _asset = self.request("GET", path)
+            self.assertEqual(asset_status, 200)
+            self.assertEqual(asset_headers["Cache-Control"], "public, max-age=3600, must-revalidate")
+        compressed_status, compressed_headers, compressed_body = self.request(
+            "GET", "/app.js", headers={"Accept-Encoding": "gzip"}
+        )
+        self.assertEqual(compressed_status, 200)
+        self.assertEqual(compressed_headers["Content-Encoding"], "gzip")
+        self.assertIn("Accept-Encoding", compressed_headers["Vary"])
+        self.assertIn(b"function runAnalysis", gzip.decompress(compressed_body))
         self.assertEqual(self.request("GET", "/server.py")[0], 404)
         self.assertEqual(self.request("GET", "/", headers={"Host": "evil.example"})[0], 403)
 
@@ -76,17 +94,66 @@ class LocalServerSecurityTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(data)["mode"], "ollama")
         self.assertEqual(json.loads(data)["usage"], {"input_tokens": 123, "output_tokens": 45})
-        self.assertEqual([item["step"] for item in json.loads(data)["trace"]], ["input", "screen", "model", "guardrail", "review"])
+        self.assertEqual([item["step"] for item in json.loads(data)["trace"]], ["input", "screen", "retrieve", "model", "guardrail", "review"])
         model.assert_called_once()
 
     def test_model_failure_uses_screened_fallback(self):
+        incomplete_documents = {
+            "claimant": "演示客户", "policyNumber": "DEMO-001", "lossDate": "2026-12-03",
+            "location": "演示地点", "injury": "无人受伤", "police": "未报警",
+            "description": "低速追尾，没有人员受伤。", "documents": ["驾驶证信息"],
+        }
         with patch.object(server, "call_ollama", side_effect=RuntimeError("model unavailable")):
-            status, _headers, data = self.claim_request()
+            status, _headers, data = self.claim_request(claim=incomplete_documents)
         result = json.loads(data)
         self.assertEqual(status, 200)
         self.assertEqual(result["mode"], "rules")
-        self.assertEqual(result["trace"][2], {"step": "model", "status": "fallback"})
+        self.assertEqual(result["trace"][3], {"step": "model", "status": "fallback"})
         self.assertEqual(result["analysis"]["recommended_queue"], "车险材料补充")
+
+    def test_missing_required_fields_are_rejected_before_model_call(self):
+        with patch.object(server, "call_ollama") as model:
+            status, _headers, data = self.claim_request(claim={"claimant": "演示客户"})
+        self.assertEqual(status, 400)
+        self.assertEqual(json.loads(data)["fields"], ["保单号", "出险日期", "事故地点", "事故经过"])
+        model.assert_not_called()
+
+    def test_overlong_text_is_rejected_before_model_call(self):
+        claim = {
+            "claimant": "演示客户", "policyNumber": "DEMO-001", "lossDate": "2026-12-03",
+            "location": "演示地点", "injury": "无人受伤", "police": "未报警",
+            "description": "字" * (server.MAX_TEXT_LENGTH + 1), "documents": [],
+        }
+        with patch.object(server, "call_ollama") as model:
+            status, _headers, data = self.claim_request(claim=claim)
+        self.assertEqual(status, 400)
+        self.assertIn("超过长度限制", json.loads(data)["error"])
+        model.assert_not_called()
+
+    def test_oversized_request_body_is_rejected_before_model_call(self):
+        body = b"{" + b" " * server.MAX_BODY_BYTES + b"}"
+        headers = {
+            "Origin": f"http://127.0.0.1:{self.port}",
+            "Content-Type": "application/json; charset=utf-8",
+            "X-Calder-Request": "triage",
+        }
+        with patch.object(server, "call_ollama") as model:
+            status, _headers, data = self.request("POST", "/api/triage", body, headers)
+        self.assertEqual(status, 413)
+        self.assertEqual(json.loads(data)["error"], "request size is invalid")
+        model.assert_not_called()
+
+    def test_malformed_utf8_is_rejected_without_model_call(self):
+        body = b'{"claim": "\xff"}'
+        headers = {
+            "Origin": f"http://127.0.0.1:{self.port}",
+            "Content-Type": "application/json; charset=utf-8",
+            "X-Calder-Request": "triage",
+        }
+        with patch.object(server, "call_ollama") as model:
+            status, _headers, _data = self.request("POST", "/api/triage", body, headers)
+        self.assertEqual(status, 400)
+        model.assert_not_called()
 
     def test_ollama_usage_is_taken_from_model_response(self):
         claim = server.normalize_claim({"claimant": "演示客户"})
