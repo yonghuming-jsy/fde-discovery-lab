@@ -20,7 +20,7 @@ python3 server.py
 ```
 
 运行 `ollama pull` 前先打开 Ollama 应用；若服务没有启动，可在另一个终端运行 `ollama serve`。
-浏览器打开 `http://127.0.0.1:8000`。如需使用其他模型，可设置 `OLLAMA_MODEL`；服务地址和超时可分别通过 `OLLAMA_BASE_URL`、`OLLAMA_TIMEOUT` 配置。`OLLAMA_BASE_URL` 仅接受本机 HTTP 地址及端口。
+浏览器打开 `http://127.0.0.1:8000`。如需使用其他模型，可设置 `OLLAMA_MODEL`；思考设置和服务超时可分别通过 `OLLAMA_THINK`、`OLLAMA_TIMEOUT` 配置。Qwen3.5 默认使用 `think=false`，本地实测记录见 [五次模型调用证据](docs/model-smoke-test.md)。`OLLAMA_BASE_URL` 仅接受本机 HTTP 地址及端口。
 本机服务会对 JS、CSS 和图标资源启用 gzip 与一小时可重新验证缓存。公网部署的压缩和缓存行为由托管平台决定。
 
 ## 处理流程
@@ -39,7 +39,7 @@ python3 server.py
 - [业务挖掘报告](docs/01-业务挖掘报告.md)，列明业务问题、角色、MVP、价值假设和调研缺口。
 - [现场调研与原型测试报告](docs/02-现场调研报告.md)，整理 2026-12-10 同学互测结果和迭代处理，并说明尚未开展保险一线访谈。
 - [智能体系统技术方案](docs/03-智能体系统技术方案.md)，说明本地模型、Harness、RAG、规则护栏、人工复核和部署边界。
-- [Ollama 本地模型调用记录](docs/model-smoke-test.md)，保留一次成功调用的 Token 证据，并说明双场景复跑条件和当前待补结果。
+- [Ollama 本地模型调用记录](docs/model-smoke-test.md)，保留五次双场景实测、Token 计数、响应差异和延迟数据。
 - [自测执行清单](docs/self-test-execution-plan.md)，列出 S1-1 至 S8-2 的操作步骤和截图要求，供本人真实测试后填写报告。
 
 自测执行清单不是自测报告。课程要求的自测 Word 报告、每项原始截图、实际结果和签名，以及互测报告中缺少的截图和被测人确认，仍需按真实操作补齐。

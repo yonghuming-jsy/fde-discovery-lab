@@ -166,6 +166,26 @@ class LocalServerSecurityTests(unittest.TestCase):
             _analysis, usage = server.call_ollama(claim, server.rule_screen(claim))
         self.assertIsNone(usage)
 
+    def test_qwen35_think_level_is_sent_to_ollama(self):
+        claim = server.normalize_claim({"claimant": "演示客户"})
+        response = {"message": {"content": "{}"}}
+        with patch.object(server, "OLLAMA_THINK", "low"), patch.object(
+            server.OLLAMA_OPENER, "open", return_value=io.BytesIO(json.dumps(response).encode("utf-8"))
+        ) as opener:
+            server.call_ollama(claim, server.rule_screen(claim))
+        request = opener.call_args.args[0]
+        self.assertEqual(json.loads(request.data.decode("utf-8"))["think"], "low")
+
+    def test_qwen35_thinking_can_be_disabled_with_boolean_false(self):
+        claim = server.normalize_claim({"claimant": "演示客户"})
+        response = {"message": {"content": "{}"}}
+        with patch.object(server, "OLLAMA_THINK", "false"), patch.object(
+            server.OLLAMA_OPENER, "open", return_value=io.BytesIO(json.dumps(response).encode("utf-8"))
+        ) as opener:
+            server.call_ollama(claim, server.rule_screen(claim))
+        request = opener.call_args.args[0]
+        self.assertIs(json.loads(request.data.decode("utf-8"))["think"], False)
+
     def test_ollama_url_cannot_send_claims_to_remote_host(self):
         for url in (
             "https://127.0.0.1:11434",

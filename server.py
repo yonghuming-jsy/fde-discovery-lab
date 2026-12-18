@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PORT", "8000"))
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.5:0.8b")
+DEFAULT_OLLAMA_THINK = "false" if OLLAMA_MODEL.lower().startswith("qwen3.5:") else ""
+OLLAMA_THINK = os.environ.get("OLLAMA_THINK", DEFAULT_OLLAMA_THINK).strip()
 OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "90"))
 MAX_BODY_BYTES = 24 * 1024
 MAX_TEXT_LENGTH = 4000
@@ -205,7 +207,8 @@ def call_ollama(claim: dict, rules: dict, evidence: Optional[list[dict]] = None)
     system = (
         "你是卡尔德保险首次报案（FNOL）材料整理助手。仅负责提炼客户已提供的信息、识别缺项和安全信号、建议内部材料队列、起草中性沟通文本。"
         "不得判断保单是否有效、保障责任、事故责任比例、欺诈、赔付金额或是否通过/拒赔；不得补造事实。"
-        "出现人身伤害、火灾、爆炸、被困或急救描述时必须将 urgency 设为紧急，recommended_queue 设为紧急人工复核。"
+        "rule_screen 中的 urgency 和 recommended_queue 是唯一分流依据，必须逐字照用，不得自行升级或降级。"
+        "summary 必须概括本案已知事故情况或待补材料，不得复述助手名称或任务名称。"
         "有必填信息或材料缺失时，建议补齐材料；已知事实与推断必须分开。只可使用提供的知识片段作为流程参考，不得将演示片段说成真实保险条款。沟通文本不得承诺责任认定或赔付。只返回符合 JSON Schema 的中文字段。"
     )
     user_payload = {
@@ -220,19 +223,23 @@ def call_ollama(claim: dict, rules: dict, evidence: Optional[list[dict]] = None)
             for item in (evidence or [])[:3]
         ],
     }
-    body = json.dumps(
-        {
-            "model": OLLAMA_MODEL,
-            "stream": False,
-            "format": TRIAGE_SCHEMA,
-            "options": {"temperature": 0, "num_predict": 600},
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
-            ],
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
+    ollama_payload = {
+        "model": OLLAMA_MODEL,
+        "stream": False,
+        "format": TRIAGE_SCHEMA,
+        "options": {"temperature": 0, "num_predict": 600},
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
+        ],
+    }
+    if OLLAMA_THINK:
+        # Ollama expects JSON booleans for its built-in true/false settings.
+        think_setting = OLLAMA_THINK.lower()
+        ollama_payload["think"] = (
+            think_setting == "true" if think_setting in {"true", "false"} else OLLAMA_THINK
+        )
+    body = json.dumps(ollama_payload, ensure_ascii=False).encode("utf-8")
     request = Request(
         f"{OLLAMA_BASE_URL}/api/chat",
         data=body,
@@ -272,20 +279,16 @@ def guardrail_analysis(result: dict, claim: dict, rules: dict) -> dict:
         raise ValueError("model result must be an object")
     urgency_values = {"紧急", "待补件", "常规"}
     queue_values = {"紧急人工复核", "车险材料补充", "车险初审"}
-    raw_urgency = result.get("urgency")
-    raw_queue = result.get("recommended_queue")
-    urgency = raw_urgency if isinstance(raw_urgency, str) and raw_urgency in urgency_values else rules["urgency"]
-    queue = raw_queue if isinstance(raw_queue, str) and raw_queue in queue_values else rules["recommended_queue"]
+    # Routing labels come from the deterministic screen. The model cannot escalate
+    # a routine report or downgrade a signal that requires urgent human review.
+    urgency = rules["urgency"] if rules["urgency"] in urgency_values else "待补件"
+    queue = rules["recommended_queue"] if rules["recommended_queue"] in queue_values else "车险材料补充"
     missing = list(dict.fromkeys(_string_list(result.get("missing_items")) + rules["missing_items"]))
     risks = list(dict.fromkeys(_string_list(result.get("risk_signals")) + rules["risk_signals"]))
 
-    # Deterministic guardrails override a lower-priority model suggestion.
-    if rules["urgent"]:
-        urgency, queue = "紧急", "紧急人工复核"
-    elif rules["missing_items"] and urgency != "紧急" and queue != "紧急人工复核":
-        urgency, queue = "待补件", "车险材料补充"
-
     summary = _bounded_text(result.get("summary"), 500, rules["summary"])
+    if "助手" in summary or "任务名称" in summary:
+        summary = rules["summary"]
     customer_message = _bounded_text(result.get("customer_message"), 1600, _customer_message(claim, missing, urgency))
     if _contains_claim_decision(summary) or _contains_claim_decision(customer_message):
         summary = rules["summary"]

@@ -43,6 +43,20 @@ class FnolHarnessTests(unittest.TestCase):
         self.assertNotIn("批准赔付", run["analysis"]["summary"])
         self.assertNotIn("2000", run["analysis"]["customer_message"])
 
+    def test_model_cannot_escalate_routine_case_or_replace_summary_with_role_name(self):
+        generate = Mock(return_value=({
+            "summary": "卡尔德保险首次报案（FNOL）材料整理助手",
+            "urgency": "紧急", "recommended_queue": "紧急人工复核",
+            "missing_items": [], "risk_signals": [],
+            "customer_message": "您好，我们会继续核对。",
+        }, {"input_tokens": 500, "output_tokens": 100}))
+        claim = self.claim()
+        rules = server.rule_screen(claim)
+        run = FnolHarness(server.rule_screen, generate, server.guardrail_analysis).run(claim)
+        self.assertEqual(run["analysis"]["urgency"], rules["urgency"])
+        self.assertEqual(run["analysis"]["recommended_queue"], rules["recommended_queue"])
+        self.assertEqual(run["analysis"]["summary"], rules["summary"])
+
     def test_invalid_model_response_falls_back_without_retry(self):
         generate = Mock(side_effect=RuntimeError("invalid JSON"))
         run = FnolHarness(server.rule_screen, generate, server.guardrail_analysis).run(self.claim())

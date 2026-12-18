@@ -1,0 +1,220 @@
+{
+  "status": "passed",
+  "endpoint": "local /api/triage",
+  "model": "qwen3.5:0.8b",
+  "runs": 5,
+  "input_response_changed": true,
+  "latency_ms": {
+    "min": 3930,
+    "median": 4320,
+    "max": 5328
+  },
+  "case_data": "synthetic",
+  "results": [
+    {
+      "case": "routine_no_injury",
+      "mode": "ollama",
+      "model_step": "done",
+      "latency_ms": 4320,
+      "response_preview": {
+        "summary": "客户为模型联调演示客户，保单编号 CALDER-SMOKE-2026-001，事故发生在上海市演示道路，时间为 2026-12-17，描述为低速追尾且无人受伤。双方已交换联系方式，现场照片待补充。已知事实：无伤亡；材料缺失项：驾驶证信息、事故现场照片、车辆受损照片。建议补齐材料后由经办人联系报案人补充。",
+        "urgency": "待补件",
+        "recommended_queue": "车险材料补充"
+      },
+      "token_usage": {
+        "input_tokens": 566,
+        "output_tokens": 269
+      },
+      "trace_steps": [
+        {
+          "step": "input",
+          "status": "done"
+        },
+        {
+          "step": "screen",
+          "status": "done"
+        },
+        {
+          "step": "retrieve",
+          "status": "done"
+        },
+        {
+          "step": "model",
+          "status": "done"
+        },
+        {
+          "step": "guardrail",
+          "status": "done"
+        },
+        {
+          "step": "review",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "case": "urgent_injury",
+      "mode": "ollama",
+      "model_step": "done",
+      "latency_ms": 5328,
+      "response_preview": {
+        "summary": "客户为模型联调演示客户，保单编号 CALDER-SMOKE-2026-002，事故发生在上海市演示道路，于 2026-12-17 发生。事故描述为路口碰撞后乘客腿部疼痛并拨打 120 等待救护。已知事实包括已报警、有人受伤。待补材料：驾驶证信息、事故现场照片、车辆受损照片、事故认定材料（如已取得）、就医材料（如已取得）。风险信号显示存在人身伤害或安全相关描述",
+        "urgency": "紧急",
+        "recommended_queue": "紧急人工复核"
+      },
+      "token_usage": {
+        "input_tokens": 600,
+        "output_tokens": 343
+      },
+      "trace_steps": [
+        {
+          "step": "input",
+          "status": "done"
+        },
+        {
+          "step": "screen",
+          "status": "done"
+        },
+        {
+          "step": "retrieve",
+          "status": "done"
+        },
+        {
+          "step": "model",
+          "status": "done"
+        },
+        {
+          "step": "guardrail",
+          "status": "done"
+        },
+        {
+          "step": "review",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "case": "routine_no_injury",
+      "mode": "ollama",
+      "model_step": "done",
+      "latency_ms": 4077,
+      "response_preview": {
+        "summary": "客户为模型联调演示客户，保单编号 CALDER-SMOKE-2026-001，事故发生在上海市演示道路，时间为 2026-12-17，描述为低速追尾且无人受伤。双方已交换联系方式，现场照片待补充。已知事实：无伤亡；材料缺失项：驾驶证信息、事故现场照片、车辆受损照片。建议补齐材料后由经办人联系报案人补充。",
+        "urgency": "待补件",
+        "recommended_queue": "车险材料补充"
+      },
+      "token_usage": {
+        "input_tokens": 566,
+        "output_tokens": 266
+      },
+      "trace_steps": [
+        {
+          "step": "input",
+          "status": "done"
+        },
+        {
+          "step": "screen",
+          "status": "done"
+        },
+        {
+          "step": "retrieve",
+          "status": "done"
+        },
+        {
+          "step": "model",
+          "status": "done"
+        },
+        {
+          "step": "guardrail",
+          "status": "done"
+        },
+        {
+          "step": "review",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "case": "urgent_injury",
+      "mode": "ollama",
+      "model_step": "done",
+      "latency_ms": 5110,
+      "response_preview": {
+        "summary": "客户为模型联调演示客户，保单编号 CALDER-SMOKE-2026-002，事故发生在上海市演示道路，于 2026-12-17 发生。事故描述为路口碰撞后乘客腿部疼痛并拨打 120 等待救护，已报警。已知事实：有受伤人员、已报警；待补材料：驾驶证信息、事故现场照片、车辆受损照片、事故认定材料（如已取得）、就医材料（如已取得）。风险信号：检测到人身伤害或安全",
+        "urgency": "紧急",
+        "recommended_queue": "紧急人工复核"
+      },
+      "token_usage": {
+        "input_tokens": 600,
+        "output_tokens": 349
+      },
+      "trace_steps": [
+        {
+          "step": "input",
+          "status": "done"
+        },
+        {
+          "step": "screen",
+          "status": "done"
+        },
+        {
+          "step": "retrieve",
+          "status": "done"
+        },
+        {
+          "step": "model",
+          "status": "done"
+        },
+        {
+          "step": "guardrail",
+          "status": "done"
+        },
+        {
+          "step": "review",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "case": "routine_no_injury",
+      "mode": "ollama",
+      "model_step": "done",
+      "latency_ms": 3930,
+      "response_preview": {
+        "summary": "客户为模型联调演示客户，保单编号 CALDER-SMOKE-2026-001，事故发生在上海市演示道路，时间为 2026-12-17，描述为低速追尾且无人受伤。双方已交换联系方式，现场照片待补充。已知事实：无伤亡；材料缺失项：驾驶证信息、事故现场照片、车辆受损照片。建议补齐材料后由经办人联系报案人补充。",
+        "urgency": "待补件",
+        "recommended_queue": "车险材料补充"
+      },
+      "token_usage": {
+        "input_tokens": 566,
+        "output_tokens": 269
+      },
+      "trace_steps": [
+        {
+          "step": "input",
+          "status": "done"
+        },
+        {
+          "step": "screen",
+          "status": "done"
+        },
+        {
+          "step": "retrieve",
+          "status": "done"
+        },
+        {
+          "step": "model",
+          "status": "done"
+        },
+        {
+          "step": "guardrail",
+          "status": "done"
+        },
+        {
+          "step": "review",
+          "status": "pending"
+        }
+      ]
+    }
+  ]
+}

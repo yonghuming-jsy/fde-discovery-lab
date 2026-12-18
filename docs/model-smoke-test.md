@@ -1,36 +1,26 @@
 # Ollama 本地模型调用记录
 
-## 运行信息
+## 最近一次实测
 
 | 项目 | 结果 |
 | --- | --- |
-| 日期 | 2026-12-17 |
-| 调用方式 | 本机 `POST /api/triage`，服务再调用本机 Ollama `POST /api/chat` |
+| 日期 | 2026-12-18 |
+| 调用链路 | 本机 `POST /api/triage` → 本机 Ollama `POST /api/chat` |
 | 模型 | `qwen3.5:0.8b` |
-| 输入 | 合成 FNOL 样例，不含真实客户资料 |
-| 结果 | 已记录一次成功调用，`mode=ollama`，模型步骤 `done` |
-| 输入 Token | 543 |
-| 输出 Token | 416 |
-| 人工复核步骤 | `pending`，等待人员确认 |
+| 测试次数 | 5 次，普通无伤情 3 次，有人受伤 2 次 |
+| 模式与模型步骤 | 5/5 为 `mode=ollama`，模型步骤均为 `done` |
+| 输入响应变化 | 是，普通案件和人伤案件的摘要、队列不同 |
+| 端到端耗时 | 最短 3.930 秒，中位数 4.320 秒，最长 5.328 秒 |
+| 普通案件结果 | `待补件`，进入 `车险材料补充` |
+| 人伤案件结果 | `紧急`，进入 `紧急人工复核` |
+| 复核状态 | 两类案件均保持 `pending`，没有自动确认 |
+| 数据 | 仅使用合成报案样例 |
 
-## 执行记录
+逐次的模型输出摘要、Token 统计和 Harness 步骤见 [五次实测 JSON](evidence/ollama-smoke-5runs-2026-12-18.json)。这份记录只证明本机当前环境完成了五次真实 Ollama 调用，不能代表其他设备的耗时，也不能证明保险业务准确率或生产可用性。
 
-```text
-input      done
-screen     done
-retrieve   done
-model      done
-guardrail  done
-review     pending
-```
+## 模型请求设置
 
-测试脚本只打印模型标识、模式、Token 数和步骤状态，不输出合成案件正文或模型原文。该记录证明本机 Ollama 路径曾成功完成一次真实模型调用。它不证明 WorkBuddy 或 GitHub Pages 公网演示调用了模型，也不代表生产环境性能或业务准确率。
-
-## 双场景复跑状态
-
-为满足“不同输入下观察响应变化”的要求，脚本已扩展为交替提交普通无伤情与有人受伤的合成案件，并逐次记录延迟、Token 计数、分流摘要和 Harness 步骤。可运行 `python3 scripts/smoke_test_model.py --runs 2`；稳定性检查可用 `--runs 3` 和 `--runs 5`。
-
-本轮执行 `--runs 2` 时，预检查提示本机没有配置模型 `qwen3.5:0.8b`，请求未发出，因此没有双场景输出、变化标志或延迟统计。此前的一次成功调用仍可作为单次模型接入证据；双场景响应变化和重复运行稳定性需在安装模型并启动 Ollama 后由本人复跑并保存真实终端记录。
+当前默认 `qwen3.5:0.8b` 请求设置 `think=false`，以便把生成预算用于结构化分流结果。通过 `OLLAMA_THINK` 可调整这一设置。模型提供摘要和沟通草稿，紧急程度与处理队列由确定性规则决定。模型不可用或结果格式不合规时，Harness 会回退到规则结果。
 
 ## 复现
 
@@ -39,10 +29,10 @@ ollama pull qwen3.5:0.8b
 python3 server.py
 ```
 
-另开一个终端运行：
+另开终端运行：
 
 ```bash
-python3 scripts/smoke_test_model.py --runs 2
+python3 scripts/smoke_test_model.py --runs 5
 ```
 
-需先启动 Ollama。更换本机已安装模型时，可设置 `OLLAMA_MODEL` 后再启动项目服务。
+该脚本只使用合成案件，输出模型标识、摘要预览、Token 数、耗时和步骤状态，不写入报案正文或完整模型原文。GitHub Pages 和 WorkBuddy 公网演示不会连接到本机 Ollama。不要在演示页面或烟雾测试中使用真实客户资料。
