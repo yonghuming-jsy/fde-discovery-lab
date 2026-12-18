@@ -156,7 +156,9 @@
       let visible = 0;
       document.querySelectorAll(".evidence-card").forEach((card) => {
         const haystack = `${card.dataset.evidence || ""} ${card.textContent}`.toLocaleLowerCase();
-        const matches = !query || haystack.includes(query);
+        const evidence = EVIDENCE_ITEMS.find((item) => item.source_id === card.dataset.source);
+        const keywordMatch = evidence?.keywords.some((keyword) => query.includes(keyword.toLocaleLowerCase()));
+        const matches = !query || haystack.includes(query) || keywordMatch;
         card.hidden = !matches;
         if (matches) visible += 1;
       });
