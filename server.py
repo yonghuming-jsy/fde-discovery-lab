@@ -22,6 +22,7 @@ from knowledge import retrieve_evidence
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PORT", "8000"))
+WORKBUDDY_ORIGIN = "https://calder-claims-desk.app.workbuddy.host"
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.5:0.8b")
 DEFAULT_OLLAMA_THINK = "false" if OLLAMA_MODEL.lower().startswith("qwen3.5:") else ""
 OLLAMA_THINK = os.environ.get("OLLAMA_THINK", DEFAULT_OLLAMA_THINK).strip()
@@ -376,19 +377,64 @@ class Handler(SimpleHTTPRequestHandler):
 
     def valid_origin(self) -> bool:
         origins = self.headers.get_all("Origin", [])
-        return (
-            len(origins) == 1
-            and origins[0] == f"http://{self.headers['Host']}"
-            and self.headers.get("Sec-Fetch-Site", "same-origin") in {"same-origin", "none"}
-        )
+        if len(origins) != 1:
+            return False
+        fetch_site = self.headers.get("Sec-Fetch-Site", "")
+        if origins[0] == WORKBUDDY_ORIGIN:
+            return fetch_site == "cross-site"
+        local_origin = f"http://{self.headers['Host']}"
+        return origins[0] == local_origin and fetch_site in {"", "same-origin", "none"}
+
+    def valid_api_request(self) -> bool:
+        origins = self.headers.get_all("Origin", [])
+        if origins:
+            return self.valid_origin()
+        return self.headers.get("Sec-Fetch-Site") in {"same-origin", "none"}
+
+    def add_workbuddy_cors_headers(self) -> None:
+        if self.headers.get("Origin") == WORKBUDDY_ORIGIN and self.valid_origin():
+            self.send_header("Access-Control-Allow-Origin", WORKBUDDY_ORIGIN)
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Vary", "Origin")
 
     def send_json(self, status: int, payload: dict) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        self.add_workbuddy_cors_headers()
         self.end_headers()
         self.wfile.write(data)
+
+    def do_OPTIONS(self) -> None:
+        if not self.valid_host() or not self.valid_origin():
+            self.send_json(403, {"error": "request origin is not allowed"})
+            return
+        route = urlsplit(self.path).path
+        method = self.headers.get("Access-Control-Request-Method", "").upper()
+        requested_headers = {
+            item.strip().lower()
+            for item in self.headers.get("Access-Control-Request-Headers", "").split(",")
+            if item.strip()
+        }
+        if route not in {"/api/health", "/api/triage"} or method not in {"GET", "POST"}:
+            self.send_json(403, {"error": "preflight request is not allowed"})
+            return
+        if not requested_headers.issubset({"accept", "content-type", "x-calder-request"}):
+            self.send_json(403, {"error": "preflight headers are not allowed"})
+            return
+        if self.headers.get("Origin") == WORKBUDDY_ORIGIN and self.headers.get("Sec-Fetch-Site") != "cross-site":
+            self.send_json(403, {"error": "request origin is not allowed"})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Accept, Content-Type, X-Calder-Request")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self) -> None:
         if not self.valid_host():
@@ -396,7 +442,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         route = urlsplit(self.path).path
         if route == "/api/health":
-            if self.headers.get("X-Calder-Request") != "health" or self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"}:
+            if self.headers.get("X-Calder-Request") != "health" or not self.valid_api_request():
                 self.send_json(403, {"error": "request origin is not allowed"})
                 return
             available, _models = check_ollama()
@@ -424,7 +470,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> None:
-        if not self.valid_host() or not self.valid_origin() or self.headers.get("X-Calder-Request") != "triage":
+        if not self.valid_host() or not self.valid_api_request() or self.headers.get("X-Calder-Request") != "triage":
             self.send_json(403, {"error": "request origin is not allowed"})
             return
         if urlsplit(self.path).path != "/api/triage":

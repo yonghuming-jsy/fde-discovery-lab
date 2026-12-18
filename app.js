@@ -2,8 +2,10 @@
     "use strict";
     const $ = (id) => document.getElementById(id);
     const STORAGE_KEY = "calder-insurance-fnol:v1";
-    const CAN_CALL_LOCAL_API = location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
-    const API_PREFIX = "";
+    const IS_LOCAL_ORIGIN = location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const IS_TRUSTED_WORKBUDDY = location.origin === "https://calder-claims-desk.app.workbuddy.host";
+    const CAN_CALL_LOCAL_API = IS_LOCAL_ORIGIN || IS_TRUSTED_WORKBUDDY;
+    const API_PREFIX = IS_LOCAL_ORIGIN ? "" : "http://127.0.0.1:8001";
     const DEMO_CLAIM = {
       claimant: "演示客户",
       policyNumber: "CALDER-DEMO-2026-001",

@@ -12,6 +12,9 @@ from unittest.mock import patch
 import server
 
 
+WORKBUDDY_ORIGIN = "https://calder-claims-desk.app.workbuddy.host"
+
+
 class LocalServerSecurityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -87,6 +90,66 @@ class LocalServerSecurityTests(unittest.TestCase):
             self.assertEqual(self.claim_request({"Content-Type": "text/plain"})[0], 415)
             self.assertEqual(self.claim_request({"X-Calder-Request": ""})[0], 403)
             model.assert_not_called()
+
+    def test_workbuddy_private_network_preflight_is_scoped(self):
+        headers = {
+            "Origin": WORKBUDDY_ORIGIN,
+            "Sec-Fetch-Site": "cross-site",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-calder-request",
+            "Access-Control-Request-Private-Network": "true",
+        }
+        status, response_headers, _data = self.request("OPTIONS", "/api/triage", headers=headers)
+        self.assertEqual(status, 204)
+        self.assertEqual(response_headers["Access-Control-Allow-Origin"], WORKBUDDY_ORIGIN)
+        self.assertEqual(response_headers["Access-Control-Allow-Private-Network"], "true")
+        self.assertIn("POST", response_headers["Access-Control-Allow-Methods"])
+
+        headers["Origin"] = "https://evil.example"
+        self.assertEqual(self.request("OPTIONS", "/api/triage", headers=headers)[0], 403)
+
+    def test_workbuddy_can_check_local_model_health(self):
+        headers = {
+            "Origin": WORKBUDDY_ORIGIN,
+            "Sec-Fetch-Site": "cross-site",
+            "X-Calder-Request": "health",
+        }
+        with patch.object(server, "check_ollama", return_value=(True, ["qwen3.5:0.8b"])):
+            status, response_headers, data = self.request("GET", "/api/health", headers=headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(response_headers["Access-Control-Allow-Origin"], WORKBUDDY_ORIGIN)
+        self.assertEqual(json.loads(data)["model"], "qwen3.5:0.8b")
+
+    def test_workbuddy_can_send_synthetic_triage_to_local_model(self):
+        sample = {
+            "claimant": "演示客户", "policyNumber": "DEMO-001", "lossDate": "2026-12-03",
+            "location": "演示地点", "injury": "无人受伤", "police": "未报警",
+            "description": "低速追尾，没有人员受伤。", "documents": [
+                "驾驶证信息", "行驶证信息", "事故现场照片", "车辆受损照片"
+            ],
+        }
+        headers = {
+            "Origin": WORKBUDDY_ORIGIN,
+            "Sec-Fetch-Site": "cross-site",
+            "Content-Type": "application/json",
+            "X-Calder-Request": "triage",
+        }
+        body = json.dumps({"claim": sample}).encode("utf-8")
+        with patch.object(server, "call_ollama", return_value=({"summary": "演示"}, {"input_tokens": 1, "output_tokens": 1})) as model:
+            status, response_headers, data = self.request("POST", "/api/triage", body, headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(response_headers["Access-Control-Allow-Origin"], WORKBUDDY_ORIGIN)
+        self.assertEqual(json.loads(data)["mode"], "ollama")
+        model.assert_called_once()
+
+    def test_workbuddy_origin_requires_cross_site_fetch_metadata(self):
+        headers = {
+            "Origin": WORKBUDDY_ORIGIN,
+            "Sec-Fetch-Site": "same-origin",
+            "X-Calder-Request": "health",
+        }
+        self.assertEqual(self.request("GET", "/api/health", headers=headers)[0], 403)
+        self.assertEqual(self.request("GET", "/api/health", headers={"X-Calder-Request": "health"})[0], 403)
 
     def test_same_origin_json_reaches_model(self):
         with patch.object(server, "call_ollama", return_value=({"summary": "演示"}, {"input_tokens": 123, "output_tokens": 45})) as model:
